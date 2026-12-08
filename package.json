@@ -1,0 +1,24 @@
+{
+  "name": "metazesta",
+  "private": true,
+  "description": "Metazesta Field Dossier - an interactive WebGL cyber-western character showcase (Ryujin).",
+  "license": "MIT",
+  "author": "Nicolas Norton",
+  "repository": { "type": "git", "url": "git+https://github.com/nicolasnorton/metazesta.git" },
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "models": "blender --background --python scripts/build_models.py",
+    "verify": "node scripts/verify.mjs",
+    "verify:fast": "node scripts/verify.mjs --fast"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.3"
+  }
+}

@@ -1,0 +1,271 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+/**
+ * Clean horizontal topology scanline + Fresnel + velocity-encoded shader
+ * for the offscreen scanModel render target.
+ */
+function createHologramMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uVel: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: true,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec2 uVel;
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vLocalPos;
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(vViewPos);
+        float fresnel = pow(1.0 - max(0.0, abs(dot(N, V))), 2.1);
+        float scanlines = smoothstep(0.62, 0.96, sin(vLocalPos.y * 195.0));
+        float intensity = clamp(fresnel * 0.88 + scanlines * 0.56, 0.0, 1.0);
+        vec2 encVel = vec2(128.0 / 255.0) + clamp(uVel, vec2(-0.48), vec2(0.48));
+        gl_FragColor = vec4(intensity, encVel.x, encVel.y, 1.0);
+      }
+    `,
+  });
+}
+
+export function createAutomaton(THREE_NS, materials) {
+  const root = new THREE.Group();
+  const figureGroup = new THREE.Group();
+  root.add(figureGroup);
+
+  // Fallback anchors matching ~8.3-head heroic scale before async GLB load completes
+  let headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.155, 0);
+  figureGroup.add(headPivot);
+
+  let leftEye = new THREE.Object3D();
+  leftEye.position.set(-0.034, 0.035, 0.128);
+  headPivot.add(leftEye);
+
+  let rightEye = new THREE.Object3D();
+  rightEye.position.set(0.034, 0.035, 0.128);
+  headPivot.add(rightEye);
+
+  const visorLight = new THREE.PointLight(0xff2b1e, 0.04, 0.16, 2);
+  visorLight.position.set(0, 0.025, 0.165);
+  headPivot.add(visorLight);
+
+  // Hologram scene group & shader (1.0x natural scale inside 512x512 target with generous black margin)
+  const hologramMat = createHologramMaterial();
+  const hologramHead = new THREE.Group();
+  hologramHead.scale.setScalar(1.0);
+  hologramHead.position.set(0, -0.015, 0);
+
+  // Micro rain droplets hugging the matte felt brim edge of the cowboy hat
+  const hatDrips = new THREE.Group();
+  const dripGeo = new THREE.SphereGeometry(0.0020, 8, 8);
+  const dripData = [];
+  for (let i = 0; i < 34; i++) {
+    const t = i / 33;
+    const angle = THREE.MathUtils.lerp(0.18, Math.PI - 0.18, t);
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const x = cosA * 0.254;
+    const z = sinA * 0.294;
+    const baseY = 0.052 * cosA * cosA - 0.018 * Math.pow(Math.max(0, sinA), 1.6) - 0.008;
+    const bead = new THREE.Mesh(dripGeo, materials.waterBead);
+    const scale = 0.62 + ((i * 37) % 11) / 24;
+    bead.scale.set(scale, scale * 1.35, scale);
+    bead.position.set(x, baseY, z);
+    hatDrips.add(bead);
+    dripData.push({
+      mesh: bead,
+      baseY,
+      phase: (i * 0.618) % 1,
+      speed: 0.42 + ((i * 19) % 7) * 0.08,
+      scale,
+    });
+  }
+
+  // Feathered radial contact shadow beneath contrapposto boots (y = -1.62)
+  const shadowMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        // Soft ambient cloak pool + two grounded foot contact pools
+        float broad = exp(-dot(p * vec2(1.4, 2.2), p * vec2(1.4, 2.2)) * 2.6) * 0.24;
+        float footL = exp(-dot((p - vec2(-0.19, -0.10)) * vec2(5.0, 3.8), (p - vec2(-0.19, -0.10)) * vec2(5.0, 3.8))) * 0.34;
+        float footR = exp(-dot((p - vec2(0.18, 0.04)) * vec2(5.0, 3.8), (p - vec2(0.18, 0.04)) * vec2(5.0, 3.8))) * 0.30;
+        float alpha = clamp(broad + footL + footR, 0.0, 0.55) * smoothstep(1.0, 0.55, length(p));
+        gl_FragColor = vec4(0.03, 0.04, 0.05, alpha);
+      }
+    `,
+  });
+  const groundShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI * 0.5),
+    shadowMat
+  );
+  groundShadow.position.y = -1.62;
+  figureGroup.add(groundShadow);
+
+  const matMap = {
+    Mat_KasaLacquer: materials.hatLacquer,
+    Mat_Lacquer: materials.lacquer,
+    Mat_Titanium: materials.titanium,
+    Mat_DarkMetal: materials.darkMetal,
+    Mat_PleatedWool: materials.wool,
+    Mat_VisorEmissive: materials.visorEmissive,
+    Mat_OcularDark: materials.ocularDark,
+    Mat_CrimsonSeam: materials.crimsonSeam,
+  };
+
+  let cloakMesh = null;
+  let loaded = false;
+
+  const loader = new GLTFLoader();
+  loader.load('./assets/ryujin.glb?v=4', (gltf) => {
+    const glbRoot = gltf.scene;
+
+    // Extract HologramHead node cleanly out of glbRoot
+    const holoNode = glbRoot.getObjectByName('HologramHead');
+    if (holoNode) {
+      holoNode.traverse((child) => {
+        if (child.isMesh) {
+          child.material = hologramMat;
+        }
+      });
+      hologramHead.add(holoNode);
+    }
+
+    // Apply upgraded Three.js studio PBR materials to all automaton meshes
+    glbRoot.traverse((child) => {
+      if (child.isMesh) {
+        if (child.name.includes('ChinGuard')) {
+          child.material = materials.darkMetal;
+        } else {
+          const mName = child.material?.name;
+          if (mName && matMap[mName]) {
+            child.material = matMap[mName];
+          } else {
+            child.material = materials.lacquer;
+          }
+        }
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    figureGroup.add(glbRoot);
+
+    const hp = glbRoot.getObjectByName('HeadPivot');
+    if (hp) {
+      headPivot = hp;
+      headPivot.add(visorLight);
+    }
+
+    const kg = glbRoot.getObjectByName('KasaGroup');
+    if (kg) {
+      kg.add(hatDrips);
+    }
+
+    const le = glbRoot.getObjectByName('LeftEyeAnchor');
+    const re = glbRoot.getObjectByName('RightEyeAnchor');
+    if (le) leftEye = le;
+    if (re) rightEye = re;
+
+    const cloak = glbRoot.getObjectByName('PleatedCloak');
+    if (cloak && cloak.isMesh) {
+      cloakMesh = cloak;
+    }
+
+    loaded = true;
+  });
+
+  return {
+    root,
+    figureGroup,
+    get headPivot() {
+      return headPivot;
+    },
+    get leftEye() {
+      return leftEye;
+    },
+    get rightEye() {
+      return rightEye;
+    },
+    hatDrips,
+    hologramHead,
+    hologramMat,
+    isLoaded() {
+      return loaded;
+    },
+    setVisorBoost(boost) {
+      const b = THREE.MathUtils.clamp(boost, 0, 1);
+      visorLight.intensity = 0.04 + b * 0.28;
+      if (materials.visorEmissive.uniforms?.uBoost) {
+        materials.visorEmissive.uniforms.uBoost.value = b;
+      }
+      materials.ocularDark.emissive?.setRGB(b * 0.9, b * 0.08, b * 0.05);
+    },
+    update(dt, time, rainAmount, wind, yaw, pitch, scanTurn) {
+      // Follow mouse in every direction:
+      // +yaw (mouse right) -> +rotation.y (turn right)
+      // +pitch (mouse up) -> -rotation.x (tilt up)
+      const damp = Math.min(1, dt * 8);
+      const targetHeadY = yaw * 0.42 - scanTurn * 0.30;
+      const targetHeadX = -pitch * 0.25;
+      headPivot.rotation.y += (targetHeadY - headPivot.rotation.y) * damp;
+      headPivot.rotation.x += (targetHeadX - headPivot.rotation.x) * damp;
+
+      figureGroup.rotation.y += (yaw * 0.14 - figureGroup.rotation.y) * damp;
+      figureGroup.rotation.x += (-pitch * 0.055 - figureGroup.rotation.x) * damp;
+
+      // Hanging micro water beads along kasa hat brim
+      hatDrips.visible = rainAmount > 0.04;
+      if (hatDrips.visible) {
+        for (const d of dripData) {
+          const cycle = (time * d.speed + d.phase) % 1;
+          const swell = Math.min(1, cycle / 0.72);
+          const dropFall = cycle > 0.84 ? Math.pow((cycle - 0.84) / 0.16, 2) * 0.014 : 0;
+          const fade = cycle > 0.88 ? 1 - (cycle - 0.88) / 0.12 : 1;
+          d.mesh.position.y = d.baseY - swell * 0.003 - dropFall;
+          const s = d.scale * (0.45 + 0.55 * swell) * fade * rainAmount;
+          d.mesh.scale.set(s, s * (1.22 + dropFall * 6.0), s);
+        }
+      }
+
+      // Lightweight transform-only wind sway on pleated coat/cloak (<0.1ms CPU)
+      if (cloakMesh) {
+        cloakMesh.rotation.z = Math.sin(time * 1.1) * 0.008 * wind;
+        cloakMesh.rotation.x = Math.sin(time * 0.85) * 0.006 * wind;
+      }
+    },
+    dispose() {
+      dripGeo.dispose();
+      groundShadow.geometry.dispose();
+      shadowMat.dispose();
+      hologramMat.dispose();
+    },
+  };
+}
