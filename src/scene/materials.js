@@ -121,144 +121,45 @@ export function createMetazestaMaterials(renderer) {
   wetBumpTex.wrapT = THREE.RepeatWrapping;
   wetBumpTex.repeat.set(6, 6);
 
-  // Brushed titanium anisotropic grain texture
-  const metalCanvas = document.createElement('canvas');
-  metalCanvas.width = 256;
-  metalCanvas.height = 256;
-  const mCtx = metalCanvas.getContext('2d');
-  mCtx.fillStyle = '#888888';
-  mCtx.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y++) {
-    const v = Math.floor(105 + rand() * 52);
-    mCtx.fillStyle = `rgb(${v},${v},${v})`;
-    mCtx.fillRect(0, y, 256, 1);
-  }
-  const metalRoughTex = new THREE.CanvasTexture(metalCanvas);
-  metalRoughTex.wrapS = THREE.RepeatWrapping;
-  metalRoughTex.wrapT = THREE.RepeatWrapping;
-  metalRoughTex.repeat.set(4, 4);
+  // Nano Banana 3 seamless 1024x1024 PBR surface textures
+  const texLoader = new THREE.TextureLoader();
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 4);
+  const setupTileTex = (url, repX, repY, srgb = true) => {
+    const t = texLoader.load(url);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.anisotropy = maxAniso;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
 
-  // 512x512 fibrous procedural wool-felt grain (normalized ~205 luminance so color * map = weathered #262321)
-  const feltCanvas = document.createElement('canvas');
-  feltCanvas.width = 512;
-  feltCanvas.height = 512;
-  const fCtx = feltCanvas.getContext('2d');
-  fCtx.fillStyle = '#cec6c0';
-  fCtx.fillRect(0, 0, 512, 512);
-  // Soft organic mottled felt clouding
-  for (let i = 0; i < 240; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const r = 14 + rand() * 36;
-    const delta = (rand() - 0.5) * 44;
-    const cr = THREE.MathUtils.clamp(Math.round(206 + delta), 145, 245);
-    const cg = THREE.MathUtils.clamp(Math.round(198 + delta * 0.95), 138, 238);
-    const cb = THREE.MathUtils.clamp(Math.round(192 + delta * 0.9), 132, 232);
-    const g = fCtx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${cr},${cg},${cb},0.28)`);
-    g.addColorStop(1, `rgba(${cr},${cg},${cb},0.0)`);
-    fCtx.fillStyle = g;
-    fCtx.beginPath();
-    fCtx.arc(x, y, r, 0, Math.PI * 2);
-    fCtx.fill();
-  }
-  // Fine multi-angle organic wool fibers
-  fCtx.lineWidth = 0.95;
-  for (let i = 0; i < 7200; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const len = 2.0 + rand() * 5.8;
-    const ang = rand() * Math.PI * 2;
-    const lum = (rand() - 0.45) * 76;
-    const cr = THREE.MathUtils.clamp(Math.round(206 + lum), 120, 250);
-    const cg = THREE.MathUtils.clamp(Math.round(198 + lum * 0.95), 115, 245);
-    const cb = THREE.MathUtils.clamp(Math.round(192 + lum * 0.9), 110, 240);
-    fCtx.strokeStyle = `rgba(${cr},${cg},${cb},0.48)`;
-    fCtx.beginPath();
-    fCtx.moveTo(x, y);
-    fCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-    fCtx.stroke();
-  }
-  const feltTex = new THREE.CanvasTexture(feltCanvas);
-  feltTex.wrapS = THREE.RepeatWrapping;
-  feltTex.wrapT = THREE.RepeatWrapping;
-  feltTex.repeat.set(3, 3);
-  feltTex.colorSpace = THREE.SRGBColorSpace;
-
-  // 1024x1024 matte weathered waxed-cotton canvas texture (normalized ~208 luminance so color * map = #23272d)
-  const woolCanvas = document.createElement('canvas');
-  woolCanvas.width = 1024;
-  woolCanvas.height = 1024;
-  const woolCtx = woolCanvas.getContext('2d');
-  const woolImg = woolCtx.createImageData(1024, 1024);
-  const wData = woolImg.data;
-  for (let y = 0; y < 1024; y++) {
-    for (let x = 0; x < 1024; x++) {
-      // Fine crisscross plain-weave canvas pattern
-      const warp = ((x % 4) < 2) ? 10 : -10;
-      const weft = ((y % 4) < 2) ? -8 : 8;
-      const checker = (((x >> 1) + (y >> 1)) & 1) ? 14 : -14;
-      const patina = Math.sin(x * 0.017 + Math.cos(y * 0.013) * 1.4) * 14.0
-                   + Math.cos(y * 0.023 - Math.sin(x * 0.011) * 1.2) * 12.0;
-      const grain = (rand() - 0.5) * 28;
-      const base = 208 + warp * 0.65 + weft * 0.65 + checker + patina + grain;
-      const idx = (y * 1024 + x) * 4;
-      wData[idx] = THREE.MathUtils.clamp(Math.round(base), 130, 250);
-      wData[idx + 1] = THREE.MathUtils.clamp(Math.round(base + 2), 132, 252);
-      wData[idx + 2] = THREE.MathUtils.clamp(Math.round(base + 5), 135, 255);
-      wData[idx + 3] = 255;
-    }
-  }
-  woolCtx.putImageData(woolImg, 0, 0);
-  // Subtle organic tonal patina & wax crease streaks
-  for (let i = 0; i < 110; i++) {
-    const x = rand() * 1024;
-    const y = rand() * 1024;
-    const len = 45 + rand() * 145;
-    const ang = (rand() - 0.5) * 0.9 + Math.PI * 0.5;
-    const bright = rand() > 0.5 ? 'rgba(242,246,250,0.16)' : 'rgba(120,126,134,0.18)';
-    woolCtx.strokeStyle = bright;
-    woolCtx.lineWidth = 1.6 + rand() * 3.8;
-    woolCtx.beginPath();
-    woolCtx.moveTo(x, y);
-    woolCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-    woolCtx.stroke();
-  }
-  // Scattered micro rain spots on waxed cotton
-  for (let i = 0; i < 420; i++) {
-    const x = rand() * 1024;
-    const y = rand() * 1024;
-    const r = 1.1 + rand() * 3.0;
-    woolCtx.fillStyle = rand() > 0.35 ? 'rgba(95,100,108,0.34)' : 'rgba(240,245,250,0.20)';
-    woolCtx.beginPath();
-    woolCtx.ellipse(x, y, r, r * (1.0 + rand() * 0.45), rand() * Math.PI, 0, Math.PI * 2);
-    woolCtx.fill();
-  }
-  const woolTex = new THREE.CanvasTexture(woolCanvas);
-  woolTex.wrapS = THREE.RepeatWrapping;
-  woolTex.wrapT = THREE.RepeatWrapping;
-  woolTex.repeat.set(7, 7);
-  woolTex.colorSpace = THREE.SRGBColorSpace;
+  const armorMicroTex = setupTileTex('./assets/textures/armor-carbon-micro.jpg?v=1', 3.5, 3.5, true);
+  const titaniumTex = setupTileTex('./assets/textures/titanium-brushed.jpg?v=1', 3.0, 3.0, true);
+  const woolTex = setupTileTex('./assets/textures/waxed-canvas.jpg?v=1', 6.0, 6.0, true);
+  const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=1', 3.2, 3.2, true);
 
   const lacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x1e232b,
-    metalness: 0.48,
-    roughness: 0.27,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.17,
-    bumpMap: wetBumpTex,
-    bumpScale: 0.008,
+    color: 0x383e48,
+    map: armorMicroTex,
+    roughnessMap: armorMicroTex,
+    metalness: 0.56,
+    roughness: 0.36,
+    clearcoat: 0.40,
+    clearcoatRoughness: 0.18,
+    bumpMap: armorMicroTex,
+    bumpScale: 0.015,
     envMap,
     envMapIntensity: 1.65,
   });
 
   const hatLacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x35302c,
+    color: 0x524942,
     map: feltTex,
     bumpMap: feltTex,
-    bumpScale: 0.018,
+    bumpScale: 0.024,
     metalness: 0.0,
-    roughness: 0.92,
+    roughness: 0.93,
     clearcoat: 0.04,
     clearcoatRoughness: 0.55,
     sheen: 0.60,
@@ -270,37 +171,42 @@ export function createMetazestaMaterials(renderer) {
   });
 
   const titanium = new THREE.MeshStandardMaterial({
-    color: 0x767e88,
-    metalness: 0.88,
-    roughness: 0.27,
-    roughnessMap: metalRoughTex,
-    bumpMap: metalRoughTex,
-    bumpScale: 0.008,
+    color: 0xa2aab4,
+    map: titaniumTex,
+    metalness: 0.90,
+    roughness: 0.30,
+    roughnessMap: titaniumTex,
+    bumpMap: titaniumTex,
+    bumpScale: 0.012,
     envMap,
-    envMapIntensity: 1.35,
+    envMapIntensity: 1.40,
   });
 
   const darkMetal = new THREE.MeshStandardMaterial({
-    color: 0x262c36,
-    metalness: 0.72,
-    roughness: 0.34,
+    color: 0x424a56,
+    map: titaniumTex,
+    bumpMap: titaniumTex,
+    bumpScale: 0.010,
+    metalness: 0.78,
+    roughness: 0.38,
     envMap,
-    envMapIntensity: 1.25,
+    envMapIntensity: 1.28,
   });
 
   // Matte weathered waxed-cotton storm canvas longcoat
   const wool = new THREE.MeshPhysicalMaterial({
-    color: 0x2a2f36,
+    color: 0x464c54,
     map: woolTex,
+    roughnessMap: woolTex,
     metalness: 0.02,
-    roughness: 0.87,
+    roughness: 0.89,
     clearcoat: 0.05,
     clearcoatRoughness: 0.48,
     sheen: 0.55,
     sheenRoughness: 0.64,
     sheenColor: new THREE.Color(0x6a7480),
     bumpMap: woolTex,
-    bumpScale: 0.026,
+    bumpScale: 0.028,
     envMap,
     envMapIntensity: 0.72,
     side: THREE.DoubleSide,
@@ -345,6 +251,15 @@ export function createMetazestaMaterials(renderer) {
     envMapIntensity: 1.8,
   });
 
+  // Dedicated non-emissive recessed intake / acoustic / slot cavity material
+  const cavityDark = new THREE.MeshStandardMaterial({
+    color: 0x0e1014,
+    metalness: 0.22,
+    roughness: 0.60,
+    envMap,
+    envMapIntensity: 0.6,
+  });
+
   const crimsonSeam = new THREE.MeshStandardMaterial({
     color: 0x921914,
     metalness: 0.35,
@@ -376,17 +291,18 @@ export function createMetazestaMaterials(renderer) {
     wool,
     visorEmissive,
     ocularDark,
+    cavityDark,
     crimsonSeam,
     waterBead,
     setWetness(wetness) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      lacquer.roughness = THREE.MathUtils.lerp(0.29, 0.20, w);
-      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.20, 0.12, w);
-      lacquer.bumpScale = 0.004 + w * 0.006;
+      lacquer.roughness = THREE.MathUtils.lerp(0.38, 0.25, w);
+      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.13, w);
+      lacquer.bumpScale = 0.012 + w * 0.008;
       hatLacquer.roughness = THREE.MathUtils.lerp(0.94, 0.84, w);
       hatLacquer.clearcoat = THREE.MathUtils.lerp(0.0, 0.12, w);
       hatLacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.65, 0.42, w);
-      hatLacquer.bumpScale = 0.014 + w * 0.008;
+      hatLacquer.bumpScale = 0.018 + w * 0.008;
       wool.roughness = THREE.MathUtils.lerp(0.90, 0.80, w);
       wool.clearcoat = THREE.MathUtils.lerp(0.02, 0.10, w);
       wool.sheen = THREE.MathUtils.lerp(0.45, 0.58, w);
@@ -395,7 +311,8 @@ export function createMetazestaMaterials(renderer) {
       pmrem.dispose();
       envMap.dispose();
       wetBumpTex.dispose();
-      metalRoughTex.dispose();
+      armorMicroTex.dispose();
+      titaniumTex.dispose();
       feltTex.dispose();
       woolTex.dispose();
       [
@@ -406,6 +323,7 @@ export function createMetazestaMaterials(renderer) {
         wool,
         visorEmissive,
         ocularDark,
+        cavityDark,
         crimsonSeam,
         waterBead,
       ].forEach((m) => m.dispose());

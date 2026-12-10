@@ -49,21 +49,21 @@ export function createAutomaton(THREE_NS, materials) {
   const figureGroup = new THREE.Group();
   root.add(figureGroup);
 
-  // Fallback anchors matching ~8.3-head heroic scale before async GLB load completes
+  // Fallback anchors matching ~9-head heroic scale before async GLB load completes
   let headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.155, 0);
+  headPivot.position.set(0, 0.148, 0);
   figureGroup.add(headPivot);
 
   let leftEye = new THREE.Object3D();
-  leftEye.position.set(-0.034, 0.035, 0.128);
+  leftEye.position.set(-0.0263, 0.0219, 0.1090);
   headPivot.add(leftEye);
 
   let rightEye = new THREE.Object3D();
-  rightEye.position.set(0.034, 0.035, 0.128);
+  rightEye.position.set(0.0263, 0.0219, 0.1090);
   headPivot.add(rightEye);
 
   const visorLight = new THREE.PointLight(0xff2b1e, 0.04, 0.16, 2);
-  visorLight.position.set(0, 0.025, 0.165);
+  visorLight.position.set(0, 0.022, 0.140);
   headPivot.add(visorLight);
 
   // Hologram scene group & shader (1.0x natural scale inside 512x512 target with generous black margin)
@@ -81,9 +81,9 @@ export function createAutomaton(THREE_NS, materials) {
     const angle = THREE.MathUtils.lerp(0.18, Math.PI - 0.18, t);
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const x = cosA * 0.254;
-    const z = sinA * 0.294;
-    const baseY = 0.052 * cosA * cosA - 0.018 * Math.pow(Math.max(0, sinA), 1.6) - 0.008;
+    const x = cosA * 0.241;
+    const z = sinA * 0.279;
+    const baseY = 0.048 * cosA * cosA - 0.008 * Math.pow(Math.max(0, sinA), 1.6) - 0.007;
     const bead = new THREE.Mesh(dripGeo, materials.waterBead);
     const scale = 0.62 + ((i * 37) % 11) / 24;
     bead.scale.set(scale, scale * 1.35, scale);
@@ -113,12 +113,15 @@ export function createAutomaton(THREE_NS, materials) {
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
-        // Soft ambient cloak pool + two grounded foot contact pools
-        float broad = exp(-dot(p * vec2(1.4, 2.2), p * vec2(1.4, 2.2)) * 2.6) * 0.24;
-        float footL = exp(-dot((p - vec2(-0.19, -0.10)) * vec2(5.0, 3.8), (p - vec2(-0.19, -0.10)) * vec2(5.0, 3.8))) * 0.34;
-        float footR = exp(-dot((p - vec2(0.18, 0.04)) * vec2(5.0, 3.8), (p - vec2(0.18, 0.04)) * vec2(5.0, 3.8))) * 0.30;
-        float alpha = clamp(broad + footL + footR, 0.0, 0.55) * smoothstep(1.0, 0.55, length(p));
-        gl_FragColor = vec4(0.03, 0.04, 0.05, alpha);
+        // Soft ambient cloak pool + grounded heel & forefoot contact pools directly beneath boots
+        vec2 worldXZ = p * 0.75;
+        float broad = exp(-dot(p * vec2(1.3, 2.0), p * vec2(1.3, 2.0)) * 2.4) * 0.28;
+        float heelL = exp(-dot((worldXZ - vec2(-0.14, 0.06)) * vec2(12.0, 10.0), (worldXZ - vec2(-0.14, 0.06)) * vec2(12.0, 10.0))) * 0.42;
+        float toeL  = exp(-dot((worldXZ - vec2(-0.15, 0.19)) * vec2(12.0, 9.0),  (worldXZ - vec2(-0.15, 0.19)) * vec2(12.0, 9.0)))  * 0.44;
+        float heelR = exp(-dot((worldXZ - vec2(0.13, -0.02)) * vec2(12.0, 10.0), (worldXZ - vec2(0.13, -0.02)) * vec2(12.0, 10.0))) * 0.40;
+        float toeR  = exp(-dot((worldXZ - vec2(0.14, 0.10))  * vec2(12.0, 9.0),  (worldXZ - vec2(0.14, 0.10))  * vec2(12.0, 9.0)))  * 0.42;
+        float alpha = clamp(broad + heelL + toeL + heelR + toeR, 0.0, 0.68) * smoothstep(1.0, 0.52, length(p));
+        gl_FragColor = vec4(0.02, 0.025, 0.035, alpha);
       }
     `,
   });
@@ -137,6 +140,7 @@ export function createAutomaton(THREE_NS, materials) {
     Mat_PleatedWool: materials.wool,
     Mat_VisorEmissive: materials.visorEmissive,
     Mat_OcularDark: materials.ocularDark,
+    Mat_CavityDark: materials.cavityDark,
     Mat_CrimsonSeam: materials.crimsonSeam,
   };
 
@@ -144,7 +148,7 @@ export function createAutomaton(THREE_NS, materials) {
   let loaded = false;
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=4', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=6', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -161,15 +165,11 @@ export function createAutomaton(THREE_NS, materials) {
     // Apply upgraded Three.js studio PBR materials to all automaton meshes
     glbRoot.traverse((child) => {
       if (child.isMesh) {
-        if (child.name.includes('ChinGuard')) {
-          child.material = materials.darkMetal;
+        const mName = child.material?.name;
+        if (mName && matMap[mName]) {
+          child.material = matMap[mName];
         } else {
-          const mName = child.material?.name;
-          if (mName && matMap[mName]) {
-            child.material = matMap[mName];
-          } else {
-            child.material = materials.lacquer;
-          }
+          child.material = materials.lacquer;
         }
         child.castShadow = true;
         child.receiveShadow = true;
