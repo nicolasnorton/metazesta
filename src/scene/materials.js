@@ -156,21 +156,21 @@ export function createMetazestaMaterials(renderer) {
   const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=3', 3.2, 3.2, true);
   const feltNormalTex = setupTileTex('./assets/textures/weathered-felt-normal.png?v=3', 3.2, 3.2, false);
 
-  // Micro-bead-blasted satin-matte neutral obsidian aerospace armor (true normal + calibrated roughness [0.28..0.44])
+  // Deep wet obsidian aerospace armor with crisp studio clearcoat reflections
   const lacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x52565e,
+    color: 0x22262d,
     map: armorMicroTex,
     normalMap: armorNormalTex,
     normalScale: new THREE.Vector2(0.55, 0.55),
     roughnessMap: armorRoughTex,
-    metalness: 0.44,
-    roughness: 0.96,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.24,
+    metalness: 0.62,
+    roughness: 0.62,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.22,
     bumpMap: wetBumpTex,
     bumpScale: 0.004,
     envMap,
-    envMapIntensity: 1.85,
+    envMapIntensity: 1.55,
   });
 
   // Rich weathered dark charcoal-umber matte wool felt with tactile normal map
@@ -287,16 +287,18 @@ export function createMetazestaMaterials(renderer) {
   });
 
   const waterBead = new THREE.MeshPhysicalMaterial({
-    color: 0xe6edf2,
-    metalness: 0.0,
-    roughness: 0.05,
-    transmission: 0.92,
+    color: 0xdce6f0,
+    metalness: 0.10,
+    roughness: 0.02,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    transmission: 0.78,
     ior: 1.333,
-    thickness: 0.05,
+    thickness: 0.04,
     envMap,
-    envMapIntensity: 1.1,
+    envMapIntensity: 2.8,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.52,
   });
 
   return {
@@ -313,14 +315,15 @@ export function createMetazestaMaterials(renderer) {
     waterBead,
     setWetness(wetness) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      lacquer.roughness = THREE.MathUtils.lerp(1.00, 0.76, w);
-      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.26, 0.18, w);
-      lacquer.bumpScale = 0.003 + w * 0.005;
-      hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.88, w);
+      lacquer.roughness = THREE.MathUtils.lerp(0.66, 0.38, w);
+      lacquer.clearcoat = THREE.MathUtils.lerp(0.28, 0.88, w);
+      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.06, w);
+      lacquer.bumpScale = 0.001 + w * 0.011;
+      hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.84, w);
       hatLacquer.clearcoat = 0.0;
-      wool.roughness = THREE.MathUtils.lerp(0.94, 0.86, w);
+      wool.roughness = THREE.MathUtils.lerp(0.94, 0.84, w);
       wool.clearcoat = 0.0;
-      wool.sheen = THREE.MathUtils.lerp(0.30, 0.40, w);
+      wool.sheen = THREE.MathUtils.lerp(0.24, 0.44, w);
     },
     dispose() {
       pmrem.dispose();

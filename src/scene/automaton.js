@@ -72,28 +72,29 @@ export function createAutomaton(THREE_NS, materials) {
   hologramHead.scale.setScalar(1.0);
   hologramHead.position.set(0, -0.015, 0);
 
-  // Delicate irregular rain droplets tucked under the cowboy hat rim edge
+  // 34 crystalline water beads hugging the cowboy hat brim underside
   const hatDrips = new THREE.Group();
-  const dripGeo = new THREE.SphereGeometry(0.0008, 6, 6);
+  const dripGeo = new THREE.SphereGeometry(0.0018, 8, 8);
   const dripData = [];
-  for (let i = 0; i < 10; i++) {
-    const t = ((i * 0.37) % 1);
-    const angle = THREE.MathUtils.lerp(0.28, Math.PI - 0.28, t);
+  for (let i = 0; i < 34; i++) {
+    const t = ((i * 0.273) % 1);
+    const angle = THREE.MathUtils.lerp(0.14, Math.PI - 0.14, t);
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const x = cosA * 0.196;
-    const z = sinA * 0.230;
-    const baseY = 0.044 * cosA * cosA - 0.004 * Math.pow(Math.max(0, sinA), 1.6) - 0.001;
+    const x = cosA * 0.194;
+    const z = sinA * 0.228;
+    // Matches cowboy_brim_point + Solidify (-0.0072) so side brim curls align with zero floating gap
+    const baseY = 0.049 * cosA * cosA - 0.004 * Math.pow(Math.max(0, sinA), 1.6) - 0.0038;
     const bead = new THREE.Mesh(dripGeo, materials.waterBead);
-    const scale = 0.62 + ((i * 37) % 11) / 24;
-    bead.scale.set(scale, scale * 1.35, scale);
+    const scale = 0.60 + ((i * 41) % 13) / 18;
+    bead.scale.set(scale, scale * 1.25, scale);
     bead.position.set(x, baseY, z);
     hatDrips.add(bead);
     dripData.push({
       mesh: bead,
       baseY,
-      phase: (i * 0.618) % 1,
-      speed: 0.42 + ((i * 19) % 7) * 0.08,
+      phase: (i * 0.618034) % 1,
+      speed: 0.36 + ((i * 23) % 9) * 0.065,
       scale,
     });
   }
@@ -148,7 +149,7 @@ export function createAutomaton(THREE_NS, materials) {
   let loaded = false;
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=16', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=18', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -241,17 +242,19 @@ export function createAutomaton(THREE_NS, materials) {
       figureGroup.rotation.y += (yaw * 0.14 - figureGroup.rotation.y) * damp;
       figureGroup.rotation.x += (-pitch * 0.055 - figureGroup.rotation.x) * damp;
 
-      // Hanging micro water beads along kasa hat brim
+      // Hanging micro water beads & falling droplets along cowboy hat brim
       hatDrips.visible = rainAmount > 0.04;
       if (hatDrips.visible) {
         for (const d of dripData) {
           const cycle = (time * d.speed + d.phase) % 1;
-          const swell = Math.min(1, cycle / 0.72);
-          const dropFall = cycle > 0.84 ? Math.pow((cycle - 0.84) / 0.16, 2) * 0.014 : 0;
-          const fade = cycle > 0.88 ? 1 - (cycle - 0.88) / 0.12 : 1;
+          const swell = Math.min(1, cycle / 0.66);
+          const fallT = cycle > 0.72 ? (cycle - 0.72) / 0.28 : 0;
+          const dropFall = fallT > 0 ? Math.pow(fallT, 1.85) * 0.18 : 0;
+          const fade = cycle > 0.86 ? 1 - (cycle - 0.86) / 0.14 : 1;
           d.mesh.position.y = d.baseY - swell * 0.003 - dropFall;
-          const s = d.scale * (0.45 + 0.55 * swell) * fade * rainAmount;
-          d.mesh.scale.set(s, s * (1.22 + dropFall * 6.0), s);
+          const s = d.scale * (0.45 + 0.60 * swell) * fade * rainAmount;
+          const stretch = 1.18 + fallT * 2.8;
+          d.mesh.scale.set(s * (1.0 - fallT * 0.30), s * stretch, s * (1.0 - fallT * 0.30));
         }
       }
 

@@ -5,8 +5,8 @@ export const LIGHTING_PRESETS = {
   sunrise: {
     label: 'Sunrise',
     isDark: false,
-    zenith: new THREE.Color('#8e9dae'),
-    horizon: new THREE.Color('#e6c2a8'),
+    zenith: new THREE.Color('#8898ae'),
+    horizon: new THREE.Color('#ecd0b2'),
     sunColor: new THREE.Color('#ffd3a8'),
     sunPos: new THREE.Vector2(0.76, 0.44),
     keyColor: new THREE.Color('#ffd0a3'),
@@ -15,7 +15,7 @@ export const LIGHTING_PRESETS = {
     fillColor: new THREE.Color('#8fa8c2'),
     fillIntensity: 1.05,
     rimColor: new THREE.Color('#ffe0be'),
-    rimIntensity: 2.1,
+    rimIntensity: 2.15,
     fogColor: new THREE.Color('#cbb8ac'),
     ambientIntensity: 0.72,
     lightMix: new THREE.Vector3(1, 0, 0),
@@ -33,7 +33,7 @@ export const LIGHTING_PRESETS = {
     fillColor: new THREE.Color('#b6c2cc'),
     fillIntensity: 1.35,
     rimColor: new THREE.Color('#ffffff'),
-    rimIntensity: 1.9,
+    rimIntensity: 1.95,
     fogColor: new THREE.Color('#dde1e2'),
     ambientIntensity: 0.92,
     lightMix: new THREE.Vector3(0, 0, 0),
@@ -41,17 +41,17 @@ export const LIGHTING_PRESETS = {
   sunset: {
     label: 'Sunset',
     isDark: false,
-    zenith: new THREE.Color('#6f5e76'),
-    horizon: new THREE.Color('#e4b28a'),
-    sunColor: new THREE.Color('#ffb076'),
+    zenith: new THREE.Color('#6c5678'),
+    horizon: new THREE.Color('#eab082'),
+    sunColor: new THREE.Color('#ffac68'),
     sunPos: new THREE.Vector2(0.82, 0.36),
-    keyColor: new THREE.Color('#ffaa74'),
-    keyIntensity: 2.95,
+    keyColor: new THREE.Color('#ffb074'),
+    keyIntensity: 3.05,
     keyPos: new THREE.Vector3(5.2, 2.8, 3.2),
     fillColor: new THREE.Color('#7f7598'),
-    fillIntensity: 0.98,
+    fillIntensity: 1.02,
     rimColor: new THREE.Color('#ffc492'),
-    rimIntensity: 2.35,
+    rimIntensity: 2.45,
     fogColor: new THREE.Color('#bd9385'),
     ambientIntensity: 0.68,
     lightMix: new THREE.Vector3(0, 1, 0),
@@ -59,18 +59,18 @@ export const LIGHTING_PRESETS = {
   night: {
     label: 'Night',
     isDark: true,
-    zenith: new THREE.Color('#162130'),
-    horizon: new THREE.Color('#2c3c4f'),
+    zenith: new THREE.Color('#121c2b'),
+    horizon: new THREE.Color('#25364c'),
     sunColor: new THREE.Color('#7aa3cc'),
     sunPos: new THREE.Vector2(0.72, 0.72),
     keyColor: new THREE.Color('#97bce3'),
-    keyIntensity: 2.25,
+    keyIntensity: 2.35,
     keyPos: new THREE.Vector3(3.6, 5.2, 3.8),
     fillColor: new THREE.Color('#27384d'),
-    fillIntensity: 0.82,
-    rimColor: new THREE.Color('#8ec5f8'),
-    rimIntensity: 2.55,
-    fogColor: new THREE.Color('#212f40'),
+    fillIntensity: 0.85,
+    rimColor: new THREE.Color('#92c9ff'),
+    rimIntensity: 2.85,
+    fogColor: new THREE.Color('#1d2a3a'),
     ambientIntensity: 0.48,
     lightMix: new THREE.Vector3(0, 0, 1),
   },
@@ -96,6 +96,8 @@ export function createWeatherAndSky(scene) {
     uSunPos: { value: LIGHTING_PRESETS.afternoon.sunPos.clone() },
     uTime: { value: 0 },
     uFullFigure: { value: 0 },
+    uSnow: { value: 0 },
+    uNight: { value: 0 },
   };
   const skyPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -113,7 +115,7 @@ export function createWeatherAndSky(scene) {
       fragmentShader: `
         uniform vec3 uZenith, uHorizon, uSunColor;
         uniform vec2 uSunPos;
-        uniform float uTime, uFullFigure;
+        uniform float uTime, uFullFigure, uSnow, uNight;
         varying vec2 vUv;
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -127,19 +129,33 @@ export function createWeatherAndSky(scene) {
             f.y
           );
         }
+        float fbm(vec2 p) {
+          float sum = 0.0;
+          float amp = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            sum += amp * noise(p);
+            p = rot * p * 2.05 + vec2(17.3, 9.1);
+            amp *= 0.5;
+          }
+          return sum;
+        }
         void main() {
           float h = smoothstep(0.05, 0.95, vUv.y);
-          vec3 col = mix(uHorizon, uZenith, pow(h, 0.85));
-          // Soft misty drift
-          float mist = noise(vec2(vUv.x * 2.4 + uTime * 0.015, vUv.y * 1.8));
-          float mist2 = noise(vec2(vUv.x * 4.5 - uTime * 0.022, vUv.y * 3.1));
-          col += (mist * 0.6 + mist2 * 0.4 - 0.5) * 0.065;
+          vec3 zen = mix(uZenith, vec3(0.66, 0.72, 0.78), uSnow * (1.0 - uNight) * 0.55);
+          vec3 hor = mix(uHorizon, vec3(0.75, 0.80, 0.85), uSnow * (1.0 - uNight) * 0.55);
+          vec3 col = mix(hor, zen, pow(h, 0.85));
+          // 4-octave FBM drifting cloud & storm-mist banks
+          float bankA = fbm(vec2(vUv.x * 2.2 + uTime * 0.014, vUv.y * 1.9 + uTime * 0.004));
+          float bankB = fbm(vec2(vUv.x * 4.4 - uTime * 0.020, vUv.y * 3.6 - uTime * 0.006));
+          col += (bankA * 0.62 + bankB * 0.38 - 0.5) * 0.095;
           // Broad atmospheric sun/moon bloom
           float d = length((vUv - uSunPos) * vec2(1.4, 1.0));
-          col += uSunColor * exp(-d * 3.4) * 0.34;
-          // Subtle misty floor clearing fade in Full Figure mode
-          float floorMist = (1.0 - smoothstep(0.0, 0.26, vUv.y)) * uFullFigure;
-          col = mix(col, uHorizon * 0.94 + 0.04, floorMist * 0.55);
+          col += uSunColor * exp(-d * 3.2) * (0.36 - 0.14 * uSnow);
+          // Luminous low horizon mist clearing fade in Full Figure mode
+          float floorMist = (1.0 - smoothstep(0.0, 0.32, vUv.y)) * uFullFigure;
+          vec3 mistTone = mix(hor + vec3(0.11, 0.13, 0.15), hor * 1.25 + vec3(0.02, 0.03, 0.05), uNight);
+          col = mix(col, mistTone, floorMist * 0.72);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -166,7 +182,7 @@ export function createWeatherAndSky(scene) {
   scene.add(rimLight);
 
   // --- Rain Streaks (3D instanced quads) ---
-  const rainCount = 360;
+  const rainCount = 1400;
   const rainGeo = new THREE.InstancedBufferGeometry();
   rainGeo.setAttribute(
     'position',
@@ -189,6 +205,7 @@ export function createWeatherAndSky(scene) {
     uAmount: { value: 1 },
     uWind: { value: 0.25 },
     uNight: { value: 0 },
+    uFullFigure: { value: 0 },
   };
   const rainMesh = new THREE.Mesh(
     rainGeo,
@@ -197,25 +214,28 @@ export function createWeatherAndSky(scene) {
       transparent: true,
       depthWrite: false,
       vertexShader: `
-        uniform float uTime, uWind;
+        uniform float uTime, uWind, uFullFigure;
         attribute vec4 seed;
         varying vec2 vUv;
         varying float vAlpha;
         void main() {
           vUv = position.xy + 0.5;
-          float speed = (1.65 + seed.w * 0.95);
-          float y = fract(seed.y - uTime * speed) * 8.5 - 4.2;
-          float x = fract(seed.x - uTime * speed * uWind * 0.12) * 11.0 - 5.5;
-          float z = mix(-3.6, 2.2, seed.z);
-          float tilt = -0.11 - uWind * 0.08;
-          vec3 center = vec3(x + y * tilt, y, z);
-          float width = 0.0042 + 0.0025 * seed.z;
-          float len = (0.36 + 0.42 * seed.w) * (0.75 + 0.35 * seed.z);
+          float speed = (1.72 + seed.w * 1.05);
+          float spanX = mix(0.88, 3.6, uFullFigure);
+          float spanY = mix(0.68, 2.7, uFullFigure);
+          float camY = mix(0.16, -0.62, uFullFigure);
+          float y = (fract(seed.y - uTime * speed) * 2.0 - 1.0) * spanY + camY;
+          float x = (fract(seed.x - uTime * speed * (0.10 + uWind * 0.14)) * 2.0 - 1.0) * spanX;
+          float maxZ = mix(0.62, 3.6, uFullFigure);
+          float z = mix(-2.6, maxZ, seed.z);
+          float tilt = -0.10 - uWind * 0.08;
+          vec3 center = vec3(x, y, z);
+          float width = mix(0.0014, 0.0040, uFullFigure) * (0.65 + 0.55 * seed.z);
+          float len = mix(0.085, 0.34, uFullFigure) * (0.72 + 0.60 * seed.w);
           vec2 local = vec2(position.x * width, position.y * len);
-          // Rotate along slant angle
           float c = cos(tilt), sn = sin(tilt);
           vec2 rot = vec2(local.x * c - local.y * sn, local.x * sn + local.y * c);
-          vAlpha = (0.08 + 0.16 * seed.z) * (1.0 - smoothstep(3.0, 4.2, abs(y)));
+          vAlpha = (0.16 + 0.28 * seed.z) * (1.0 - smoothstep(spanY * 0.72, spanY, abs(y - camY)));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(center.xy + rot, center.z, 1.0);
         }
       `,
@@ -224,10 +244,11 @@ export function createWeatherAndSky(scene) {
         varying vec2 vUv;
         varying float vAlpha;
         void main() {
-          float core = exp(-pow((vUv.x - 0.5) * 3.8, 2.0));
-          float taper = smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));
-          vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.62, 0.78, 0.96), uNight);
-          gl_FragColor = vec4(col, core * taper * vAlpha * uAmount);
+          float core = exp(-pow((vUv.x - 0.5) * 3.0, 2.0));
+          float taper = smoothstep(0.0, 0.28, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
+          vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.76, 0.90, 1.0), uNight);
+          float nightBoost = mix(1.0, 1.75, uNight);
+          gl_FragColor = vec4(col, core * taper * vAlpha * uAmount * nightBoost);
         }
       `,
     })
@@ -236,18 +257,146 @@ export function createWeatherAndSky(scene) {
   rainMesh.renderOrder = 6;
   scene.add(rainMesh);
 
+  // --- Foreground Lens Bokeh Raindrops (Crisp Exuvia-Style Refractive Water Pearls) ---
+  const fgDropCount = 56;
+  const fgDropGeo = new THREE.InstancedBufferGeometry();
+  fgDropGeo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)
+  );
+  fgDropGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const fgSeeds = new Float32Array(fgDropCount * 4);
+  for (let i = 0; i < fgSeeds.length; i += 4) {
+    fgSeeds[i] = rand();
+    fgSeeds[i + 1] = rand();
+    fgSeeds[i + 2] = rand();
+    fgSeeds[i + 3] = 0.7 + rand() * 0.75;
+  }
+  fgDropGeo.setAttribute('seed', new THREE.InstancedBufferAttribute(fgSeeds, 4));
+  const fgDropUniforms = {
+    uTime: { value: 0 },
+    uAmount: { value: 1 },
+    uWind: { value: 0.25 },
+    uNight: { value: 0 },
+    uFullFigure: { value: 0 },
+  };
+  const fgDropMesh = new THREE.Mesh(
+    fgDropGeo,
+    new THREE.ShaderMaterial({
+      uniforms: fgDropUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        uniform float uTime, uWind, uFullFigure;
+        attribute vec4 seed;
+        varying vec2 vUv;
+        varying float vAlpha;
+        void main() {
+          vUv = position.xy + 0.5;
+          float speed = 0.85 + seed.w * 0.65;
+          float spanX = mix(0.42, 1.85, uFullFigure);
+          float spanY = mix(0.30, 1.35, uFullFigure);
+          float camY = mix(0.16, -0.62, uFullFigure);
+          float y = (fract(seed.y - uTime * speed) * 2.0 - 1.0) * spanY + camY;
+          float x = (fract(seed.x - uTime * speed * uWind * 0.14) * 2.0 - 1.0) * spanX;
+          float z = mix(0.62, 1.06, seed.z) + uFullFigure * 2.55;
+          float size = mix(0.0036, 0.0092, seed.z) * seed.w * (1.0 + uFullFigure * 1.45);
+          vec2 local = vec2(position.x * size * 0.86, position.y * size * (1.18 + 0.16 * seed.w));
+          float centerFade = mix(0.20, 1.0, smoothstep(0.08, 0.24, length(vec2(x, y - camY))));
+          vAlpha = (0.24 + 0.30 * (1.0 - seed.z)) * centerFade;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(x + local.x, y + local.y, z), 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uAmount, uNight;
+        varying vec2 vUv;
+        varying float vAlpha;
+        void main() {
+          if (uAmount < 0.005) discard;
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+          float disc = 1.0 - smoothstep(0.70, 1.0, r);
+          float meniscus = smoothstep(0.66, 0.90, r) * (1.0 - smoothstep(0.90, 1.0, r));
+          float catchlight = exp(-14.0 * dot(p - vec2(-0.30, 0.35), p - vec2(-0.30, 0.35)));
+          float lowerRefract = exp(-10.0 * dot(p - vec2(0.10, -0.46), p - vec2(0.10, -0.46)));
+          vec3 darkRim = mix(vec3(0.12, 0.16, 0.22), vec3(0.04, 0.08, 0.14), uNight);
+          vec3 glintCol = mix(vec3(0.97, 0.99, 1.0), vec3(0.76, 0.90, 1.0), uNight);
+          vec3 col = mix(darkRim, glintCol, clamp(catchlight * 1.3 + lowerRefract * 0.8 + (1.0 - meniscus) * 0.30, 0.0, 1.0));
+          float alpha = (disc * 0.28 + meniscus * 0.38 + catchlight * 0.72) * vAlpha * uAmount;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    })
+  );
+  fgDropMesh.frustumCulled = false;
+  fgDropMesh.renderOrder = 9;
+  scene.add(fgDropMesh);
+
+  // --- Low-Lying Ground Mist Veil around Boots (Full Figure mode) ---
+  const groundMistGeo = new THREE.PlaneGeometry(5.6, 1.10);
+  const groundMistUniforms = {
+    uTime: { value: 0 },
+    uFullFigure: { value: 0 },
+    uNight: { value: 0 },
+    uHorizon: { value: LIGHTING_PRESETS.afternoon.horizon.clone() },
+  };
+  const groundMistMat = new THREE.ShaderMaterial({
+    uniforms: groundMistUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime, uFullFigure, uNight;
+      uniform vec3 uHorizon;
+      varying vec2 vUv;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      void main() {
+        if (uFullFigure < 0.01) discard;
+        float horizFade = smoothstep(0.0, 0.25, vUv.x) * (1.0 - smoothstep(0.75, 1.0, vUv.x));
+        float vertProfile = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.24, 1.0, vUv.y));
+        float w1 = noise(vec2(vUv.x * 5.2 - uTime * 0.06, vUv.y * 3.0));
+        float w2 = noise(vec2(vUv.x * 10.5 + uTime * 0.04, vUv.y * 5.8));
+        float wisp = w1 * 0.65 + w2 * 0.35;
+        vec3 col = mix(uHorizon + vec3(0.11, 0.13, 0.15), uHorizon * 1.35 + vec3(0.03, 0.05, 0.08), uNight);
+        float alpha = horizFade * vertProfile * (0.45 + 0.55 * wisp) * uFullFigure * 0.52;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const groundMistFront = new THREE.Mesh(groundMistGeo, groundMistMat);
+  groundMistFront.position.set(0, -1.48, 0.34);
+  groundMistFront.renderOrder = 5;
+  scene.add(groundMistFront);
+
+  const groundMistBack = new THREE.Mesh(groundMistGeo, groundMistMat);
+  groundMistBack.position.set(0, -1.44, -0.34);
+  groundMistBack.renderOrder = -2;
+  scene.add(groundMistBack);
+
   // --- Depth Snow (from render-depth-snow skill) ---
   const snowCtrl = addSnow(THREE, scene, 57);
-  // Patch snow vertex shader per render-depth-snow/SKILL.md for perspective camera depth testing
-  snowCtrl.snow.material.vertexShader = snowCtrl.snow.material.vertexShader.replace(
-    'gl_Position=vec4((center*2.-1.)*1.08+2.*offset/resolution,projected.z,1.);',
-    'gl_Position=vec4(((center*2.-1.)*1.08+2.*offset/resolution)*projected.w,projected.z,projected.w);'
-  );
-  snowCtrl.snow.material.needsUpdate = true;
   snowCtrl.snow.material.depthTest = true;
 
   // --- Autumn Falling Maple Leaves ---
-  const leafCount = 52;
+  const leafCount = 68;
   const leafGeo = new THREE.InstancedBufferGeometry();
   leafGeo.setAttribute(
     'position',
@@ -267,6 +416,7 @@ export function createWeatherAndSky(scene) {
     uTime: { value: 0 },
     uAmount: { value: 0 },
     uWind: { value: 0.85 },
+    uFullFigure: { value: 0 },
   };
   const leafMesh = new THREE.Mesh(
     leafGeo,
@@ -276,7 +426,7 @@ export function createWeatherAndSky(scene) {
       depthWrite: false,
       side: THREE.DoubleSide,
       vertexShader: `
-        uniform float uTime, uWind;
+        uniform float uTime, uWind, uFullFigure;
         attribute vec4 seed;
         varying vec2 vUv;
         varying float vDepth;
@@ -287,12 +437,15 @@ export function createWeatherAndSky(scene) {
           vSeed = seed.w;
           float speed = 0.08 + seed.w * 0.075;
           float t = uTime * speed + seed.y;
-          float y = fract(1.0 - t) * 7.2 - 3.6;
-          float x = fract(seed.x + uTime * (0.04 + 0.05 * uWind) * seed.w + 0.08 * sin(uTime * 1.4 + seed.x * 12.0)) * 9.5 - 4.75;
-          float z = mix(-2.8, 2.3, seed.z);
+          float spanX = mix(0.95, 4.6, uFullFigure);
+          float spanY = mix(0.75, 3.6, uFullFigure);
+          float camY = mix(0.16, -0.62, uFullFigure);
+          float y = (fract(1.0 - t) * 2.0 - 1.0) * spanY + camY;
+          float x = (fract(seed.x + uTime * (0.04 + 0.05 * uWind) * seed.w + 0.08 * sin(uTime * 1.4 + seed.x * 12.0)) * 2.0 - 1.0) * spanX;
+          float z = mix(-1.4, 0.92, seed.z) + uFullFigure * 2.2;
           float spin = uTime * (1.2 + seed.w * 1.8) + seed.x * 14.0;
           float tumble = uTime * (1.7 + seed.z * 1.5) + seed.y * 9.0;
-          float size = mix(0.055, 0.135, seed.z) * (0.85 + 0.3 * seed.w);
+          float size = mix(0.014, 0.036, seed.z) * (0.85 + 0.3 * seed.w) * (1.0 + uFullFigure * 1.45);
           vec3 local = vec3(position.x * size, position.y * size, 0.0);
           // 3D tumble + spin
           float ct = cos(tumble), st = sin(tumble);
@@ -359,6 +512,8 @@ export function createWeatherAndSky(scene) {
       if (!reducedMotion) elapsed += dt;
       skyUniforms.uTime.value = elapsed;
       skyUniforms.uFullFigure.value = fullBlend;
+      skyUniforms.uSnow.value = seasonMix.y;
+      skyUniforms.uNight.value = lightMix.z;
       skyUniforms.uZenith.value.lerp(lp.zenith, k);
       skyUniforms.uHorizon.value.lerp(lp.horizon, k);
       skyUniforms.uSunColor.value.lerp(lp.sunColor, k);
@@ -380,12 +535,29 @@ export function createWeatherAndSky(scene) {
       seasonMix.lerp(wp.mix, k);
       currentWind += (wp.wind - currentWind) * k;
 
-      // Update rain
+      // Update rain & foreground lens bokeh drops
       rainUniforms.uTime.value = elapsed;
       rainUniforms.uAmount.value = seasonMix.x;
       rainUniforms.uWind.value = currentWind;
       rainUniforms.uNight.value = lightMix.z;
+      rainUniforms.uFullFigure.value = fullBlend;
       rainMesh.visible = seasonMix.x > 0.005;
+
+      fgDropUniforms.uTime.value = elapsed;
+      fgDropUniforms.uAmount.value = seasonMix.x;
+      fgDropUniforms.uWind.value = currentWind;
+      fgDropUniforms.uNight.value = lightMix.z;
+      fgDropUniforms.uFullFigure.value = fullBlend;
+      fgDropMesh.visible = seasonMix.x > 0.005;
+
+      // Update ground mist veil
+      groundMistUniforms.uTime.value = elapsed;
+      groundMistUniforms.uFullFigure.value = fullBlend;
+      groundMistUniforms.uNight.value = lightMix.z;
+      groundMistUniforms.uHorizon.value.copy(skyUniforms.uHorizon.value);
+      const mistOn = fullBlend > 0.02;
+      groundMistFront.visible = mistOn;
+      groundMistBack.visible = mistOn;
 
       // Update depth snow
       snowCtrl.step(reducedMotion ? 0 : dt, width, height, {
@@ -394,6 +566,7 @@ export function createWeatherAndSky(scene) {
         amount: seasonMix.y,
         zoom: 0,
         night: lightMix.z,
+        full: fullBlend,
       });
       // Sync snow's internal lightMix with our interpolated lightMix
       snowCtrl.uniforms.lightMix.value.copy(lightMix);
@@ -402,6 +575,7 @@ export function createWeatherAndSky(scene) {
       leafUniforms.uTime.value = elapsed;
       leafUniforms.uAmount.value = seasonMix.z;
       leafUniforms.uWind.value = currentWind;
+      leafUniforms.uFullFigure.value = fullBlend;
       leafMesh.visible = seasonMix.z > 0.005;
 
       return {
@@ -417,6 +591,10 @@ export function createWeatherAndSky(scene) {
       skyPlane.material.dispose();
       rainGeo.dispose();
       rainMesh.material.dispose();
+      fgDropGeo.dispose();
+      fgDropMesh.material.dispose();
+      groundMistGeo.dispose();
+      groundMistMat.dispose();
       leafGeo.dispose();
       leafMesh.material.dispose();
       snowCtrl.dispose();

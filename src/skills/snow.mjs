@@ -17,12 +17,12 @@ export function addSnow(THREE,world,seed=57){
   }
   flakes.setAttribute('grain',new THREE.InstancedBufferAttribute(grains,4));
   const flakeUniforms={focusMeters,clock:{value:0},travel:{value:0},wind:{value:0},shutter:{value:0},
-    resolution:{value:new THREE.Vector2(1,1)},scale:{value:1},
+    resolution:{value:new THREE.Vector2(1,1)},scale:{value:1},fullFigure:{value:0},
     seasonMix:climate.seasonMix,lightMix:climate.lightMix};
   const snow=new THREE.Mesh(flakes,new THREE.ShaderMaterial({
     uniforms:flakeUniforms,transparent:true,depthWrite:false,
     vertexShader:`
-      uniform float clock,travel,wind,shutter,scale,focusMeters;
+      uniform float clock,travel,wind,shutter,scale,focusMeters,fullFigure;
       uniform vec2 resolution;
       attribute vec4 seed,grain;
       varying vec2 crystal,trail;varying float coc;
@@ -59,8 +59,9 @@ export function addSnow(THREE,world,seed=57){
         vec2 offset=side*position.x*extent+direction*position.y*(extent+.5*exposure);
         crystal=tilt*offset/radius;
         trail=tilt*direction*exposure/radius;
-        vec4 projected=projectionMatrix*vec4(0.,0.,-depth,1.);
-        gl_Position=vec4((center*2.-1.)*1.08+2.*offset/resolution,projected.z,1.);
+        float sceneDepth=mix(mix(0.45,1.95,1.0-seed.z),mix(1.35,6.8,1.0-seed.z),fullFigure);
+        vec4 projected=projectionMatrix*vec4(0.,0.,-sceneDepth,1.);
+        gl_Position=vec4(((center*2.-1.)*1.08+2.*offset/resolution)*projected.w,projected.z,projected.w);
         float opacity=grain.y*(.67+.33*abs(sin(phase)))/sqrt(1.+1.6*coc*coc);
         surface=vec4(.16+.52/radius,.42+.43*abs(cos(lift)),seed.x,opacity);
       }`,
@@ -95,7 +96,7 @@ export function addSnow(THREE,world,seed=57){
         }
         vec3 ice=mix(vec3(3.7,4.1,4.65),vec3(1.55,2.34,3.55),lightMix.z);
         ice*=1.+(lightMix.x+lightMix.y)*vec3(.32,.03,-.22);
-        gl_FragColor=vec4(ice,coverage/6.375*surface.w*seasonMix.y);
+        gl_FragColor=vec4(ice,min(1.,coverage/6.375*surface.w*1.38)*seasonMix.y);
       }`
   }));
   snow.name='Drifting snow';snow.frustumCulled=false;snow.renderOrder=8;
@@ -103,15 +104,16 @@ export function addSnow(THREE,world,seed=57){
   world.add(snow);
   let time=0,travel=0;
   return {snow,uniforms:flakeUniforms,
-    step(dt,width,height,{wind=.65,focus=6.5,amount=1,zoom=0,night=0}={}){
+    step(dt,width,height,{wind=.65,focus=6.5,amount=1,zoom=0,night=0,full=0}={}){
       dt=THREE.MathUtils.clamp(dt,0,.06);
       time+=dt;travel+=wind*dt;
       focusMeters.value=focus;climate.seasonMix.value.y=amount;climate.lightMix.value.z=night;
+      flakeUniforms.fullFigure.value=full;
       snow.visible=amount>.001;
       flakeUniforms.clock.value=time;flakeUniforms.travel.value=travel;flakeUniforms.wind.value=wind;
-      flakeUniforms.resolution.value.set(width,height);flakeUniforms.scale.value=1-.4*zoom;
+      flakeUniforms.resolution.value.set(width,height);flakeUniforms.scale.value=1.55-.4*zoom;
       flakeUniforms.shutter.value=dt>0?.036:0;
-      flakes.instanceCount=Math.min(seeds.length/4,Math.round(830*THREE.MathUtils.clamp(Math.sqrt(width*height/(2560*1440)),.5,1.4)*(.74+.24*Math.abs(wind))));
+      flakes.instanceCount=Math.min(seeds.length/4,Math.round(1250*THREE.MathUtils.clamp(Math.sqrt(width*height/(2560*1440)),.5,1.4)*(.74+.24*Math.abs(wind))));
     },
     dispose(){world.remove(snow);flakes.dispose();snow.material.dispose()}
   }

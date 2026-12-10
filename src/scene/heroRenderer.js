@@ -460,6 +460,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
   function frame(now) {
     if (disposed) return;
     window.__metazestaDebug = {
+    isLoaded: () => automaton.isLoaded(),
     getRotations: () => ({
       headX: automaton.headPivot.rotation.x,
       headY: automaton.headPivot.rotation.y,
@@ -471,6 +472,12 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     },
     clearCameraOverride: () => {
       cameraOverride = null;
+    },
+    setWeather: (key) => {
+      weather.setWeather(key);
+    },
+    setTimeOfDay: (key) => {
+      weather.setTimeOfDay(key);
     },
   };
 
@@ -555,7 +562,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     const rawFocus = camera.position.distanceTo(new THREE.Vector3(0, 0.18, 0));
     const focusDist = THREE.MathUtils.clamp(rawFocus * (fullFigure ? 1.25 : 4.2), 5.0, 9.5);
     const wState = weather.update(rawDt, canvas.width, canvas.height, focusDist, reduced, framingBlend);
-    materials.setWetness(0.15 + wState.rain * 0.85);
+    materials.setWetness(wState.rain);
     automaton.setVisorBoost(beamAmount);
     automaton.root.rotation.y = azimuth;
     automaton.update(
@@ -682,6 +689,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
   }
 
   window.__metazestaDebug = {
+    isLoaded: () => automaton.isLoaded(),
     getRotations: () => ({
       headX: automaton.headPivot.rotation.x,
       headY: automaton.headPivot.rotation.y,
@@ -693,6 +701,12 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     },
     clearCameraOverride: () => {
       cameraOverride = null;
+    },
+    setWeather: (key) => {
+      weather.setWeather(key);
+    },
+    setTimeOfDay: (key) => {
+      weather.setTimeOfDay(key);
     },
   };
 
