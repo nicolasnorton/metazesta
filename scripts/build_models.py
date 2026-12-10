@@ -453,17 +453,50 @@ def build_ryujin():
                 vent.parent = parent_obj
                 parts.append(vent)
 
-            # Tiny recessed machined hex bolt at angular jawbone corner
+            # Tiny recessed machined hex bolts at angular jawbone corner & forward chin junction
             bpy.ops.mesh.primitive_cylinder_add(
                 vertices=8, radius=0.018 * S, depth=0.012 * S,
                 location=(side * 0.344 * S, -0.205 * S, -0.236 * S),
                 rotation=(math.radians(72), 0, side * math.radians(-56)),
             )
             jbolt = bpy.context.active_object
-            jbolt.name = f"{prefix}JawBolt_{sname}"
+            jbolt.name = f"{prefix}JawBolt_Rear_{sname}"
             jbolt.data.materials.append(mat_cavity)
             jbolt.parent = parent_obj
             parts.append(jbolt)
+
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=6, radius=0.014 * S, depth=0.012 * S,
+                location=(side * 0.148 * S, -0.398 * S, -0.300 * S),
+                rotation=(math.radians(80), 0, side * math.radians(-20)),
+            )
+            jboltf = bpy.context.active_object
+            jboltf.name = f"{prefix}JawBolt_Front_{sname}"
+            jboltf.data.materials.append(mat_cavity)
+            jboltf.parent = parent_obj
+            parts.append(jboltf)
+
+            # Temple Mounting Panel + 2 recessed hex micro-bolts bridging BrowArmor, CheekShield & EarHub
+            temple_grid = [
+                [(side * 0.404 * S, -0.228 * S, +0.092 * S), (side * 0.432 * S, -0.072 * S, +0.095 * S)],
+                [(side * 0.402 * S, -0.220 * S, +0.165 * S), (side * 0.428 * S, -0.068 * S, +0.168 * S)],
+            ]
+            parts.append(make_faceted_grid_obj(f"{prefix}TemplePanel_{sname}", temple_grid, mat_dark, parent_obj, thickness=0.010 * S, bevel=0.0025 * S))
+
+            for tbi, (tbx, tby, tbz) in enumerate([
+                (side * 0.420 * S, -0.170 * S, +0.132 * S),
+                (side * 0.428 * S, -0.110 * S, +0.134 * S),
+            ]):
+                bpy.ops.mesh.primitive_cylinder_add(
+                    vertices=6, radius=0.011 * S, depth=0.010 * S,
+                    location=(tbx, tby, tbz),
+                    rotation=(math.radians(82), 0, side * math.radians(-70)),
+                )
+                tbolt = bpy.context.active_object
+                tbolt.name = f"{prefix}TempleBolt_{sname}_{tbi}"
+                tbolt.data.materials.append(mat_cavity)
+                tbolt.parent = parent_obj
+                parts.append(tbolt)
 
         # 5E. Flat-Faceted Trapezoidal Chin Block (recessed ChinGuardCore + beveled outer ChinGuard_L/R wings)
         chin_core_grid = [
@@ -472,6 +505,19 @@ def build_ryujin():
             [(-0.114 * S, -0.416 * S, -0.272 * S), (-0.052 * S, -0.438 * S, -0.278 * S), (0.052 * S, -0.438 * S, -0.278 * S), (0.114 * S, -0.416 * S, -0.272 * S)],
         ]
         parts.append(make_faceted_grid_obj(f"{prefix}ChinGuardCore", chin_core_grid, mat_dark, parent_obj, thickness=0.015 * S, bevel=0.004 * S))
+
+        # Central chin notch bezel & stepped inner lip
+        bpy.ops.mesh.primitive_cube_add(
+            size=1.0,
+            location=(0.0, -0.452 * S, -0.378 * S),
+            rotation=(math.radians(10), 0, 0),
+        )
+        cnotch = bpy.context.active_object
+        cnotch.name = f"{prefix}ChinNotch"
+        cnotch.scale = (0.048 * S, 0.014 * S, 0.022 * S)
+        cnotch.data.materials.append(mat_cavity)
+        cnotch.parent = parent_obj
+        parts.append(cnotch)
 
         for side, sname in [(-1, "L"), (1, "R")]:
             chin_wing_grid = [
@@ -532,6 +578,31 @@ def build_ryujin():
             eslot.parent = parent_obj
             parts.append(eslot)
 
+            # Recessed ear-pod outer concentric ring groove + rear mounting lug bracket
+            bpy.ops.mesh.primitive_torus_add(
+                major_radius=0.142 * S, minor_radius=0.006 * S,
+                major_segments=28, minor_segments=8,
+                location=(side * 0.452 * S, 0.032 * S, 0.052 * S),
+                rotation=(0, side * math.pi * 0.5, 0),
+            )
+            egrove = bpy.context.active_object
+            egrove.name = f"{prefix}EarRingSlot_{sname}"
+            egrove.data.materials.append(mat_cavity)
+            egrove.parent = parent_obj
+            parts.append(egrove)
+
+            bpy.ops.mesh.primitive_cube_add(
+                size=1.0,
+                location=(side * 0.395 * S, 0.195 * S, 0.052 * S),
+                rotation=(0, 0, side * math.radians(16)),
+            )
+            elug = bpy.context.active_object
+            elug.name = f"{prefix}EarLug_{sname}"
+            elug.scale = (0.042 * S, 0.070 * S, 0.068 * S)
+            elug.data.materials.append(mat_dark)
+            elug.parent = parent_obj
+            parts.append(elug)
+
         return parts
 
     build_head_shell(head_pivot, prefix="", head_scale=HEAD_SCALE)
@@ -567,6 +638,19 @@ def build_ryujin():
             p.use_smooth = True
         ring.parent = neck_group
 
+    for ni in range(3):
+        bpy.ops.mesh.primitive_cube_add(
+            size=1.0,
+            location=(0, -0.040, 0.004 + ni * 0.024),
+            rotation=(math.radians(12), 0, 0),
+        )
+        tplate = bpy.context.active_object
+        tplate.name = f"ThroatPlate_{ni}"
+        tplate.scale = (0.044 - ni * 0.003, 0.016, 0.016)
+        tplate.data.materials.append(mat_dark)
+        add_solidify_bevel_subsurf(tplate, thickness=0, bevel=0.002, subsurf=0)
+        tplate.parent = neck_group
+
     for side in (-1, 1):
         # Compact slanted brushed-titanium hydraulic pistons descending directly into CollarYoke
         bpy.ops.mesh.primitive_cylinder_add(
@@ -578,6 +662,18 @@ def build_ryujin():
         pis.name = f"NeckPiston_{side}"
         pis.data.materials.append(mat_titanium)
         pis.parent = neck_group
+
+        # Machined titanium clevis collars at upper jaw & lower CollarYoke anchor ends
+        for c_tag, c_loc in [("Top", (side * 0.028, -0.025, 0.068)), ("Bot", (side * 0.042, -0.066, -0.032))]:
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=14, radius=0.0145, depth=0.014,
+                location=c_loc,
+                rotation=(math.radians(22), side * math.radians(-14), 0),
+            )
+            clev = bpy.context.active_object
+            clev.name = f"NeckClevis_{side}_{c_tag}"
+            clev.data.materials.append(mat_titanium)
+            clev.parent = neck_group
 
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=14, radius=0.0125, depth=0.056,
@@ -725,6 +821,15 @@ def build_ryujin():
     sol_cape.thickness = 0.0065
     sol_cape.offset = 1.0
 
+    # Tailored rolled double-stitched hem welt along storm capelet bottom edge
+    bm_cw = bmesh.new()
+    def cape_welt_fn(u, v):
+        pt = capelet_fn(u, 0.94 + v * 0.06)
+        return (pt[0] * 1.006, pt[1] * 1.006, pt[2])
+    create_lofted_grid(bm_cw, 3, 64, cape_welt_fn, closed_u=False)
+    cw_obj = make_obj("CapeWelt", bm_cw, mat_wool, parent=root)
+    add_solidify_bevel_subsurf(cw_obj, thickness=0.0045, bevel=0.001, subsurf=0)
+
     # 4. Crisp Folded Turn-Down Shirt Collar & Surface-Hugging Open-V Notched Lapels
     bm_col = bmesh.new()
     def collar_fn(u, v):
@@ -816,6 +921,14 @@ def build_ryujin():
     yc_obj = make_obj("CollarYoke_Center", bm_yoke_c, mat_dark, parent=body_group)
     add_solidify_bevel_subsurf(yc_obj, thickness=0.010, bevel=0.0025, subsurf=0)
 
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.104, -0.066))
+    ylatch = bpy.context.active_object
+    ylatch.name = "YokeLatch"
+    ylatch.scale = (0.022, 0.012, 0.018)
+    ylatch.data.materials.append(mat_titanium)
+    add_solidify_bevel_subsurf(ylatch, thickness=0, bevel=0.002, subsurf=0)
+    ylatch.parent = body_group
+
     for side, sname in [(-1, "L"), (1, "R")]:
         bm_yoke = bmesh.new()
         def yoke_wing_fn(u, v, sd=side):
@@ -830,20 +943,29 @@ def build_ryujin():
         yoke_obj = make_obj(f"CollarYoke_{sname}", bm_yoke, mat_titanium, parent=body_group)
         add_solidify_bevel_subsurf(yoke_obj, thickness=0.011, bevel=0.003, subsurf=0)
 
-        # Clean prominent recessed dark hex bolt per collarbone bracket
-        ang_b = math.radians(side * 24)
-        zz_b = -0.056
-        rx_b = 0.121
-        ry_b = 0.111
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=6, radius=0.0048, depth=0.006,
-            location=(math.sin(ang_b) * rx_b, -math.cos(ang_b) * ry_b - 0.005, zz_b),
-            rotation=(math.radians(78), 0, -ang_b),
-        )
-        cbolt = bpy.context.active_object
-        cbolt.name = f"CollarBolt_{sname}"
-        cbolt.data.materials.append(mat_dark)
-        cbolt.parent = body_group
+        # Twin recessed dark hex bolts per titanium collarbone wing
+        for cbi, u_cb in enumerate((0.26, 0.62)):
+            ang_b = math.radians(side * (9 + u_cb * 34))
+            zz_b = -0.064 + 0.032 * math.pow(u_cb, 0.9)
+            rx_b = 0.116 + 0.012 * u_cb
+            ry_b = 0.106 + 0.006 * math.sin(u_cb * math.pi)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=6, radius=0.0046, depth=0.006,
+                location=(math.sin(ang_b) * rx_b, -math.cos(ang_b) * ry_b - 0.005, zz_b),
+                rotation=(math.radians(78), 0, -ang_b),
+            )
+            cbolt = bpy.context.active_object
+            cbolt.name = f"CollarBolt_{sname}_{cbi}"
+            cbolt.data.materials.append(mat_dark)
+            cbolt.parent = body_group
+
+    # Recessed central sternum channel spine + Dual Ballistic Chest Plastron
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.140, -0.175))
+    sspine = bpy.context.active_object
+    sspine.name = "SternumSpine"
+    sspine.scale = (0.010, 0.014, 0.185)
+    sspine.data.materials.append(mat_dark)
+    sspine.parent = body_group
 
     # 1B. Sculpted Dual Ballistic Chest Plastron (Seated flush beneath Clavicle V-Yoke with smooth shoulder bevel drop)
     for side, sname in [(-1, "L"), (1, "R")]:
@@ -871,6 +993,16 @@ def build_ryujin():
         priv.name = f"PecRivet_{sname}"
         priv.data.materials.append(mat_dark)
         priv.parent = body_group
+
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=6, radius=0.0036, depth=0.008,
+            location=(side * 0.118, -0.134, -0.132),
+            rotation=(math.radians(82), 0, side * math.radians(-30)),
+        )
+        ppin = bpy.context.active_object
+        ppin.name = f"PecPin_{sname}"
+        ppin.data.materials.append(mat_titanium)
+        ppin.parent = body_group
 
     # 1C. Chevron-Angled Segmented Abdominal Armor Plates + Oblique Rib Plates
     for row_i in range(3):
@@ -1153,7 +1285,18 @@ def build_ryujin():
             friv.data.materials.append(mat_titanium)
             friv.parent = body_group
 
-        # Mechanical Wrist Gimbal (muscular collar ring, universal joint ball, twin dorsal tendon rods)
+        # Mechanical Wrist Gimbal (stepped clamp collar, cuff ring, universal joint ball, dorsal tendon rods)
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.028, minor_radius=0.0040,
+            major_segments=22, minor_segments=8,
+            location=(side * 0.304, -0.066, -0.648),
+            rotation=(math.radians(16), side * math.radians(-5), 0),
+        )
+        wclamp = bpy.context.active_object
+        wclamp.name = f"WristClamp_{sname}"
+        wclamp.data.materials.append(mat_dark)
+        wclamp.parent = body_group
+
         bpy.ops.mesh.primitive_torus_add(
             major_radius=0.025, minor_radius=0.0052,
             major_segments=22, minor_segments=10,
@@ -1477,6 +1620,16 @@ def build_ryujin():
             kbolt.name = f"KneeBolt_{sname}_{ksname}"
             kbolt.data.materials.append(mat_titanium)
             kbolt.parent = body_group
+
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.0045, depth=0.075,
+                location=(kx + kside * 0.048, ky + 0.014, -1.082),
+                rotation=(math.radians(8), 0, 0),
+            )
+            klink = bpy.context.active_object
+            klink.name = f"KneeLink_{sname}_{ksname}"
+            klink.data.materials.append(mat_dark)
+            klink.parent = body_group
 
         for pat_i, (z0_p, pz_len, rr_p) in enumerate([(-1.028, 0.048, 0.063), (-1.084, 0.048, 0.059)]):
             bm_pat = bmesh.new()

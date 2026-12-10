@@ -143,31 +143,42 @@ export function createMetazestaMaterials(renderer) {
     return t;
   };
 
-  const armorMicroTex = setupTileTex('./assets/textures/armor-carbon-micro.jpg?v=2', 3.0, 3.0, true);
-  const titaniumTex = setupTileTex('./assets/textures/titanium-brushed.jpg?v=2', 3.0, 3.0, true);
-  const woolTex = setupTileTex('./assets/textures/waxed-canvas.jpg?v=2', 6.0, 6.0, true);
-  const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=2', 3.2, 3.2, true);
+  const armorMicroTex = setupTileTex('./assets/textures/armor-carbon-micro.jpg?v=3', 3.2, 3.2, true);
+  const armorNormalTex = setupTileTex('./assets/textures/armor-detail-normal.png?v=3', 3.2, 3.2, false);
+  const armorRoughTex = setupTileTex('./assets/textures/armor-detail-roughness.png?v=3', 3.2, 3.2, false);
 
-  // Micro-bead-blasted satin-matte neutral obsidian aerospace armor (lifted sRGB for linear sceneTarget -> ACES)
+  const titaniumTex = setupTileTex('./assets/textures/titanium-brushed.jpg?v=3', 3.0, 3.0, true);
+  const titaniumNormalTex = setupTileTex('./assets/textures/titanium-normal.png?v=3', 3.0, 3.0, false);
+
+  const woolTex = setupTileTex('./assets/textures/waxed-canvas.jpg?v=3', 6.5, 6.5, true);
+  const woolNormalTex = setupTileTex('./assets/textures/waxed-canvas-normal.png?v=3', 6.5, 6.5, false);
+
+  const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=3', 3.2, 3.2, true);
+  const feltNormalTex = setupTileTex('./assets/textures/weathered-felt-normal.png?v=3', 3.2, 3.2, false);
+
+  // Micro-bead-blasted satin-matte neutral obsidian aerospace armor (true normal + calibrated roughness [0.28..0.44])
   const lacquer = new THREE.MeshPhysicalMaterial({
     color: 0x52565e,
     map: armorMicroTex,
-    metalness: 0.42,
-    roughness: 0.34,
-    clearcoat: 0.20,
+    normalMap: armorNormalTex,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: armorRoughTex,
+    metalness: 0.44,
+    roughness: 0.96,
+    clearcoat: 0.22,
     clearcoatRoughness: 0.24,
     bumpMap: wetBumpTex,
-    bumpScale: 0.005,
+    bumpScale: 0.004,
     envMap,
     envMapIntensity: 1.85,
   });
 
-  // Rich weathered dark charcoal-umber matte wool felt (lifted sRGB for linear pipeline)
+  // Rich weathered dark charcoal-umber matte wool felt with tactile normal map
   const hatLacquer = new THREE.MeshPhysicalMaterial({
     color: 0x766c63,
     map: feltTex,
-    bumpMap: feltTex,
-    bumpScale: 0.028,
+    normalMap: feltNormalTex,
+    normalScale: new THREE.Vector2(0.95, 0.95),
     metalness: 0.0,
     roughness: 0.95,
     clearcoat: 0.0,
@@ -182,10 +193,10 @@ export function createMetazestaMaterials(renderer) {
   const titanium = new THREE.MeshStandardMaterial({
     color: 0xbac0c8,
     map: titaniumTex,
+    normalMap: titaniumNormalTex,
+    normalScale: new THREE.Vector2(0.50, 0.50),
     metalness: 0.88,
     roughness: 0.28,
-    bumpMap: titaniumTex,
-    bumpScale: 0.009,
     envMap,
     envMapIntensity: 1.50,
   });
@@ -193,26 +204,26 @@ export function createMetazestaMaterials(renderer) {
   const darkMetal = new THREE.MeshStandardMaterial({
     color: 0x484d56,
     map: titaniumTex,
-    bumpMap: titaniumTex,
-    bumpScale: 0.008,
+    normalMap: titaniumNormalTex,
+    normalScale: new THREE.Vector2(0.45, 0.45),
     metalness: 0.68,
     roughness: 0.38,
     envMap,
     envMapIntensity: 1.32,
   });
 
-  // Unmistakably matte dark charcoal waxed-cotton storm canvas longcoat (lifted slightly lighter than armor)
+  // Matte weathered waxed-cotton storm canvas longcoat with crisp woven normal relief
   const wool = new THREE.MeshPhysicalMaterial({
     color: 0x626770,
     map: woolTex,
+    normalMap: woolNormalTex,
+    normalScale: new THREE.Vector2(0.85, 0.85),
     metalness: 0.0,
     roughness: 0.92,
     clearcoat: 0.0,
     sheen: 0.28,
     sheenRoughness: 0.78,
     sheenColor: new THREE.Color(0x7c828c),
-    bumpMap: woolTex,
-    bumpScale: 0.022,
     envMap,
     envMapIntensity: 0.36,
     side: THREE.DoubleSide,
@@ -302,12 +313,11 @@ export function createMetazestaMaterials(renderer) {
     waterBead,
     setWetness(wetness) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      lacquer.roughness = THREE.MathUtils.lerp(0.38, 0.28, w);
+      lacquer.roughness = THREE.MathUtils.lerp(1.00, 0.76, w);
       lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.26, 0.18, w);
       lacquer.bumpScale = 0.003 + w * 0.005;
       hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.88, w);
       hatLacquer.clearcoat = 0.0;
-      hatLacquer.bumpScale = 0.020 + w * 0.006;
       wool.roughness = THREE.MathUtils.lerp(0.94, 0.86, w);
       wool.clearcoat = 0.0;
       wool.sheen = THREE.MathUtils.lerp(0.30, 0.40, w);
@@ -317,9 +327,14 @@ export function createMetazestaMaterials(renderer) {
       envMap.dispose();
       wetBumpTex.dispose();
       armorMicroTex.dispose();
+      armorNormalTex.dispose();
+      armorRoughTex.dispose();
       titaniumTex.dispose();
+      titaniumNormalTex.dispose();
       feltTex.dispose();
+      feltNormalTex.dispose();
       woolTex.dispose();
+      woolNormalTex.dispose();
       [
         lacquer,
         hatLacquer,
