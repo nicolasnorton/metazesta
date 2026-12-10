@@ -321,19 +321,19 @@ def build_ryujin():
             v.co.z += 0.05 * S
         parts.append(make_obj(f"{prefix}CraniumCore", bm_c, mat_dark, parent=parent_obj))
 
-        # 2. Smooth Curved Brow Armor Hood (clean shelf above visor so crimson visor is completely un-occluded)
+        # 2. Smooth Curved Brow Armor Hood (clean shelf above visor so crimson visor is un-occluded)
         for seg_name, a0, a1 in [("Center", -46, 46), ("L", -104, -47), ("R", 47, 104)]:
             bm_b = bmesh.new()
             def brow_fn(u, v, a_start=a0, a_end=a1, sname=seg_name):
                 ang = math.radians(a_start + u * (a_end - a_start))
                 up_out = 0.020 * S * (abs(ang) / math.radians(46.0)) ** 1.25
                 z = (0.144 + v * 0.34) * S + up_out * (1.0 - v)
-                r = 0.476 * S * (1.0 - 0.38 * math.pow(v, 1.65))
+                r = 0.478 * S * (1.0 - 0.38 * math.pow(v, 1.65))
                 v_peak = max(0.0, 1.0 - abs(ang) / 0.55)
                 dip = -0.016 * S * v_peak * (1.0 - v * 0.85)
                 hood_jut = (0.016 * S * (1.0 - min(1.0, v * 2.0)) if sname == "Center" else 0.008 * S * (1.0 - v))
                 return (math.sin(ang) * (r * 0.90), -math.cos(ang) * (r * 1.04 + hood_jut) - 0.010 * S, z + dip)
-            create_lofted_grid(bm_b, 12, 18, brow_fn)
+            create_lofted_grid(bm_b, 16, 28, brow_fn)
             brow = make_obj(f"{prefix}BrowArmor_{seg_name}", bm_b, mat_lacquer, parent=parent_obj)
             add_solidify_bevel_subsurf(brow, thickness=0.018 * S, bevel=0.005 * S, subsurf=0)
             parts.append(brow)
@@ -370,166 +370,231 @@ def build_ryujin():
             taper = 0.24 + 0.76 * math.sin(u * math.pi) ** 0.32
             up_sweep = 0.026 * S * (abs(u * 2.0 - 1.0) ** 1.35)
             z = (0.094 + (v - 0.5) * 0.048 * taper) * S + up_sweep
-            r = 0.504 * S
+            r = (0.500 - 0.016 * ((u * 2.0 - 1.0) ** 2)) * S
             return (math.sin(ang) * r * 0.90, -math.cos(ang) * r * 1.04, z)
-        create_lofted_grid(bm_vs, 4, 28, slit_fn)
+        create_lofted_grid(bm_vs, 6, 36, slit_fn)
         visor_slit = make_obj(f"{prefix}VisorSlit", bm_vs, mat_visor, parent=parent_obj)
         add_solidify_bevel_subsurf(visor_slit, thickness=0.008 * S, bevel=0.0, subsurf=0)
         parts.append(visor_slit)
 
-        # 4. Flush dark-anodized brow/temple trims
+        # 4. Shared Stealth-Skull Parametric Surface (Unified Compound Curvature + Zero Gaps)
+        def clamp01(val):
+            return max(0.0, min(1.0, val))
+
+        def smoothstep(edge0, edge1, x):
+            t = clamp01((x - edge0) / (edge1 - edge0))
+            return t * t * (3.0 - 2.0 * t)
+
+        def face_pt(ang_deg, z_val, offset=0.0):
+            ang = math.radians(ang_deg)
+            a_abs = abs(ang_deg)
+            t_z = clamp01((0.080 * S - z_val) / (0.495 * S))
+            rx = (0.434 - 0.132 * (t_z ** 1.25)) * S
+            ry = (0.506 - 0.064 * (t_z ** 1.15)) * S
+            under = clamp01((-0.365 * S - z_val) / (0.050 * S))
+            tuck = 1.0 - 0.085 * under * under
+            nasal = 0.017 * S * math.exp(-((ang_deg / 17.5) ** 2)) * clamp01(1.0 - max(0.0, (-0.210 * S - z_val) / (0.095 * S)))
+            cheek = 0.013 * S * math.exp(-(((a_abs - 48.0) / 18.0) ** 2)) * math.exp(-(((z_val - 0.025 * S) / (0.065 * S)) ** 2))
+            chin_boss = 0.018 * S * math.exp(-((ang_deg / 15.0) ** 2)) * math.exp(-(((z_val + 0.340 * S) / (0.068 * S)) ** 2))
+            jaw_angle = 0.013 * S * math.exp(-(((a_abs - 52.0) / 16.0) ** 2)) * math.exp(-(((z_val + 0.250 * S) / (0.075 * S)) ** 2))
+            rad_add = nasal + cheek + chin_boss + jaw_angle + offset
+            return Vector((
+                math.sin(ang) * (rx * tuck + rad_add * 0.86),
+                -math.cos(ang) * (ry * tuck + rad_add),
+                z_val,
+            ))
+
+        def face_frame(ang_deg, z_val, offset=0.0):
+            p0 = face_pt(ang_deg, z_val, offset)
+            tu = (face_pt(ang_deg + 0.6, z_val, offset) - face_pt(ang_deg - 0.6, z_val, offset)).normalized()
+            tv = (face_pt(ang_deg, z_val + 0.005 * S, offset) - face_pt(ang_deg, z_val - 0.005 * S, offset)).normalized()
+            n = tu.cross(tv).normalized()
+            radial_ref = Vector((math.sin(math.radians(ang_deg)), -math.cos(math.radians(ang_deg)), 0.0))
+            if n.dot(radial_ref) < 0.0:
+                n = -n
+            return p0, tu, tv, n
+
+        def orient_sheet_outward(bm):
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            if not bm.faces:
+                return
+            score = 0.0
+            for f in bm.faces:
+                c = f.calc_center_median()
+                radial = Vector((c.x, c.y, 0.0))
+                score += f.normal.dot(radial)
+            if score < 0.0:
+                bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+
+        def make_surface_panel(name, rows, cols, fn, mat, thickness=0.008 * S, bevel=0.0020 * S, split_deg=34, offset_dir=0.0):
+            bm = bmesh.new()
+            create_lofted_grid(bm, rows, cols, fn)
+            orient_sheet_outward(bm)
+            obj = make_obj(name, bm, mat, parent=parent_obj, smooth=True)
+            add_faceted_armor_modifiers(obj, thickness=thickness, bevel=bevel, split_deg=split_deg)
+            obj.modifiers["Solidify"].offset = offset_dir
+            parts.append(obj)
+            return obj
+
+        def z_muzzle_top(a_deg):
+            a = abs(a_deg)
+            visor_arc = 0.036 * (min(1.0, a / 48.0) ** 1.35) + 0.022 * smoothstep(48.0, 86.0, a)
+            nasal_dip = -0.008 * math.exp(-((a / 11.0) ** 2))
+            return (0.072 + visor_arc + nasal_dip) * S
+
+        def z_muzzle_bot(a_deg):
+            a = abs(a_deg)
+            chin_arch = -0.214 - 0.014 * (min(1.0, a / 16.5) ** 1.8)
+            diag_rise = 0.192 * smoothstep(16.5, 35.0, a)
+            cheek_sweep = 0.068 * smoothstep(35.0, 94.0, a)
+            return (chin_arch + diag_rise + cheek_sweep) * S
+
+        def z_jaw_bot(a):
+            return (-0.398 + 0.088 * smoothstep(17.0, 56.0, a) + 0.185 * smoothstep(56.0, 98.0, a)) * S
+
+        def z_jaw_top(a):
+            pocket_mask = smoothstep(33.0, 40.0, a) * (1.0 - smoothstep(64.5, 72.5, a))
+            return z_muzzle_bot(a) - (0.004 + 0.146 * pocket_mask) * S
+
+        # 4A. Flush dark-anodized brow/temple trims bridging BrowArmor into EarHub
         for side, sname in [(-1, "L"), (1, "R")]:
             bm_tb = bmesh.new()
             def blade_fn(u, v):
                 ang = math.radians(side * (46 + u * 52))
-                z = (0.085 + v * 0.056 + u * 0.058) * S
-                r = (0.474 + 0.008 * math.sin(u * math.pi)) * S
-                return (math.sin(ang) * r * 0.92, -math.cos(ang) * r * 1.01, z)
-            create_lofted_grid(bm_tb, 6, 14, blade_fn)
+                z = (0.088 + v * 0.056 + u * 0.054) * S
+                r = (0.484 + 0.006 * math.sin(u * math.pi)) * S
+                return (math.sin(ang) * r * 0.91, -math.cos(ang) * r * 1.01, z)
+            create_lofted_grid(bm_tb, 10, 20, blade_fn)
+            orient_sheet_outward(bm_tb)
             blade = make_obj(f"{prefix}TempleBlade_{sname}", bm_tb, mat_dark, parent=parent_obj)
-            add_solidify_bevel_subsurf(blade, thickness=0.014 * S, bevel=0.004 * S, subsurf=0)
+            add_solidify_bevel_subsurf(blade, thickness=0.014 * S, bevel=0.003 * S, subsurf=0)
             parts.append(blade)
 
-        # 5. Planar Stealth-Faceted Faceplate (Angular Muzzle Shield + Sharp Cheekbone Blades + Concave Vent Pocket + L-Mandible)
-        # 5A. Central Flat-Planed Muzzle Shield (4 rows x 5 cols inverted stealth pentagon, crisp edge chamfers)
-        muzzle_grid = [
-            # row 0: bottom V-taper meeting ChinGuard
-            [(-0.132 * S, -0.355 * S, -0.245 * S), (-0.070 * S, -0.420 * S, -0.262 * S), (0.0, -0.442 * S, -0.272 * S), (0.070 * S, -0.420 * S, -0.262 * S), (0.132 * S, -0.355 * S, -0.245 * S)],
-            # row 1: lower muzzle crease
-            [(-0.160 * S, -0.400 * S, -0.140 * S), (-0.080 * S, -0.472 * S, -0.155 * S), (0.0, -0.495 * S, -0.160 * S), (0.080 * S, -0.472 * S, -0.155 * S), (0.160 * S, -0.400 * S, -0.140 * S)],
-            # row 2: mid nasal bridge shield plane
-            [(-0.180 * S, -0.442 * S, -0.012 * S), (-0.088 * S, -0.506 * S, -0.020 * S), (0.0, -0.528 * S, -0.025 * S), (0.088 * S, -0.506 * S, -0.020 * S), (0.180 * S, -0.442 * S, -0.012 * S)],
-            # row 3: sub-visor upper edge with subtle central nasal notch
-            [(-0.185 * S, -0.458 * S, +0.076 * S), (-0.092 * S, -0.505 * S, +0.072 * S), (0.0, -0.522 * S, +0.066 * S), (0.092 * S, -0.505 * S, +0.072 * S), (0.185 * S, -0.458 * S, +0.076 * S)],
-        ]
-        parts.append(make_faceted_grid_obj(f"{prefix}MuzzlePlate", muzzle_grid, mat_lacquer, parent_obj, thickness=0.016 * S, bevel=0.005 * S))
+        # 4B. Continuous Inner Face Liner (seals every panel seam & vent pocket with zero sky/void gaps)
+        def liner_fn(u, v):
+            ang = -100.0 + u * 200.0
+            a = abs(ang)
+            zb = (-0.405 + 0.295 * ((a / 100.0) ** 1.65)) * S
+            zt = (0.076 + 0.068 * ((a / 100.0) ** 1.10)) * S
+            return face_pt(ang, zb + v * (zt - zb), offset=-0.012 * S)
+        make_surface_panel(
+            f"{prefix}InnerFaceLiner", 16, 40, liner_fn, mat_cavity,
+            thickness=0.014 * S, bevel=0.0, split_deg=45, offset_dir=-1.0,
+        )
+
+        # 5. Seamless Compound-Curved Stealth Faceplate System
+        # 5A. Unified Muzzle & Cheekbone Mask (nose bridge, muzzle & sweeping zygomatic blades extending under EarHub)
+        def muzzle_mask_fn(u, v):
+            ang = -94.0 + u * 188.0
+            zb = z_muzzle_bot(ang)
+            zt = z_muzzle_top(ang)
+            return face_pt(ang, zb + v * (zt - zb), offset=0.002 * S)
+        make_surface_panel(
+            f"{prefix}MuzzleMask", 20, 52, muzzle_mask_fn, mat_lacquer,
+            thickness=0.008 * S, bevel=0.0020 * S, split_deg=42, offset_dir=0.6,
+        )
+
+        # 5B. Recessed Matte Sub-Cheek Vent Pockets + Solid Flush Mandibles + Countersunk Socket Bolts
+        def add_surface_bolt(name, ang_deg, z_val, radius):
+            p0, _, _, n = face_frame(ang_deg, z_val, offset=0.0046 * S)
+            rot_q = Vector((0.0, 0.0, 1.0)).rotation_difference(n)
+            rot_e = rot_q.to_euler()
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=20, radius=radius, depth=0.0045 * S,
+                location=tuple(p0 - n * (0.0004 * S)), rotation=rot_e,
+            )
+            ring = bpy.context.active_object
+            ring.name = f"{prefix}{name}_Socket"
+            ring.data.materials.append(mat_cavity)
+            ring.parent = parent_obj
+            parts.append(ring)
+
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=18, radius=radius * 0.58, depth=0.0045 * S,
+                location=tuple(p0 + n * (0.0008 * S)), rotation=rot_e,
+            )
+            cap = bpy.context.active_object
+            cap.name = f"{prefix}{name}"
+            cap.data.materials.append(mat_dark)
+            cap.parent = parent_obj
+            parts.append(cap)
 
         for side, sname in [(-1, "L"), (1, "R")]:
-            # 5B. Sharp Angular Zygomatic Cheekbone Blade (tucked right below outer visor back to EarHub)
-            cheek_blade_grid = [
-                # row 0: lower crisp ridge bordering recessed pocket
-                [(side * 0.172 * S, -0.432 * S, -0.048 * S), (side * 0.298 * S, -0.352 * S, -0.036 * S), (side * 0.396 * S, -0.212 * S, -0.016 * S), (side * 0.422 * S, -0.068 * S, +0.004 * S)],
-                # row 1: sharp protruding zygomatic cheekbone apex catching studio specular
-                [(side * 0.184 * S, -0.464 * S, +0.018 * S), (side * 0.322 * S, -0.386 * S, +0.024 * S), (side * 0.422 * S, -0.238 * S, +0.036 * S), (side * 0.442 * S, -0.076 * S, +0.048 * S)],
-                # row 2: upper visor channel bezel rim
-                [(side * 0.176 * S, -0.452 * S, +0.078 * S), (side * 0.304 * S, -0.376 * S, +0.086 * S), (side * 0.404 * S, -0.230 * S, +0.092 * S), (side * 0.430 * S, -0.076 * S, +0.095 * S)],
-            ]
-            parts.append(make_faceted_grid_obj(f"{prefix}CheekShield_{sname}", cheek_blade_grid, mat_lacquer, parent_obj, thickness=0.015 * S, bevel=0.0045 * S))
+            # Recessed Sub-Cheek Vent Panel (satin surface stepped inside MuzzleMask & Mandible so dark gill slots pop)
+            def pocket_fn(u, v, sd=side):
+                a = 30.0 + u * 44.0
+                zb = z_jaw_top(a) - 0.022 * S
+                zt = z_muzzle_bot(a) + 0.022 * S
+                return face_pt(sd * a, zb + v * (zt - zb), offset=-0.0055 * S)
+            make_surface_panel(
+                f"{prefix}CheekVentPanel_{sname}", 12, 22, pocket_fn, mat_lacquer,
+                thickness=0.008 * S, bevel=0.0014 * S, split_deg=40, offset_dir=-0.2,
+            )
 
-            # 5C. Recessed Matte Concave Sub-Cheek Vent Pocket (seals solidly into EarHub & CraniumCore with zero see-through)
-            recess_grid = [
-                [(side * 0.130 * S, -0.365 * S, -0.260 * S), (side * 0.228 * S, -0.285 * S, -0.242 * S), (side * 0.324 * S, -0.162 * S, -0.198 * S), (side * 0.388 * S, +0.045 * S, -0.142 * S)],
-                [(side * 0.140 * S, -0.382 * S, -0.140 * S), (side * 0.246 * S, -0.304 * S, -0.128 * S), (side * 0.348 * S, -0.172 * S, -0.098 * S), (side * 0.402 * S, +0.045 * S, -0.068 * S)],
-                [(side * 0.152 * S, -0.408 * S, -0.022 * S), (side * 0.270 * S, -0.332 * S, -0.010 * S), (side * 0.376 * S, -0.188 * S, +0.008 * S), (side * 0.416 * S, +0.045 * S, +0.036 * S)],
-            ]
-            parts.append(make_faceted_grid_obj(f"{prefix}CheekRecess_{sname}", recess_grid, mat_dark, parent_obj, thickness=0.016 * S, bevel=0.003 * S))
-
-            # 5D. Distinct Angular L-Shaped Lower Jawbone Strut + Corner Machined Socket Bolt
-            mandible_grid = [
-                # row 0: clean sub-jaw underside return bevel
-                [(side * 0.112 * S, -0.365 * S, -0.352 * S), (side * 0.214 * S, -0.285 * S, -0.340 * S), (side * 0.318 * S, -0.172 * S, -0.298 * S), (side * 0.374 * S, -0.052 * S, -0.182 * S), (side * 0.394 * S, +0.030 * S, -0.092 * S)],
-                # row 1: sharp bold outer jawline angle ridge
-                [(side * 0.146 * S, -0.404 * S, -0.300 * S), (side * 0.252 * S, -0.322 * S, -0.290 * S), (side * 0.364 * S, -0.194 * S, -0.252 * S), (side * 0.414 * S, -0.068 * S, -0.142 * S), (side * 0.430 * S, +0.034 * S, -0.062 * S)],
-                # row 2: crisp upper rim framing CheekRecess pocket (gentler tilt so highlight stays satin, not chrome)
-                [(side * 0.138 * S, -0.386 * S, -0.262 * S), (side * 0.240 * S, -0.308 * S, -0.252 * S), (side * 0.348 * S, -0.184 * S, -0.212 * S), (side * 0.402 * S, -0.060 * S, -0.106 * S), (side * 0.418 * S, +0.028 * S, -0.036 * S)],
-            ]
-            parts.append(make_faceted_grid_obj(f"{prefix}Mandible_{sname}", mandible_grid, mat_lacquer, parent_obj, thickness=0.018 * S, bevel=0.0045 * S))
-
-            # 4 Crisp Diagonal Gill/Vent Slats proudly visible on the recessed CheekRecess pocket surface
+            # 4 Crisp Parallel Diagonal Gill Louvers seated cleanly in the pocket
             for vi in range(4):
                 vt = vi / 3.0
-                vx = side * (0.246 + vt * 0.080) * S
-                vy = (-0.316 + vt * 0.100) * S
-                vz = (-0.122 + vt * 0.024) * S
+                a_vent = side * (41.0 + vt * 14.0)
+                z_vent = (-0.112 + vt * 0.022) * S
+                pv, tu, tv, n = face_frame(a_vent, z_vent, offset=-0.0008 * S)
+                slot_dir = (tu * 0.44 * side + tv * 0.90).normalized()
+                width_dir = n.cross(slot_dir).normalized()
+                rot_mat = Matrix((width_dir, slot_dir, n)).transposed().to_4x4()
                 bpy.ops.mesh.primitive_cube_add(
                     size=1.0,
-                    location=(vx, vy, vz),
-                    rotation=(math.radians(16), side * math.radians(24), side * math.radians(-52)),
+                    location=tuple(pv),
+                    rotation=rot_mat.to_euler(),
                 )
                 vent = bpy.context.active_object
                 vent.name = f"{prefix}JawVent_{sname}_{vi}"
-                vent.scale = (0.014 * S, 0.018 * S, 0.044 * S)
+                vent.scale = (0.011 * S, 0.054 * S, 0.008 * S)
                 vent.data.materials.append(mat_cavity)
                 vent.parent = parent_obj
                 parts.append(vent)
 
-            # Tiny recessed machined hex bolts at angular jawbone corner & forward chin junction
-            bpy.ops.mesh.primitive_cylinder_add(
-                vertices=8, radius=0.018 * S, depth=0.012 * S,
-                location=(side * 0.344 * S, -0.205 * S, -0.236 * S),
-                rotation=(math.radians(72), 0, side * math.radians(-56)),
+            # Solid Flush Lower Jawbone (sweeps from ChinPlate edge seamlessly around pocket up behind EarHub)
+            def mandible_fn(u, v, sd=side):
+                a = 17.2 + u * 80.8
+                zb = z_jaw_bot(a)
+                zt = z_jaw_top(a)
+                return face_pt(sd * a, zb + v * (zt - zb), offset=0.002 * S)
+            make_surface_panel(
+                f"{prefix}Mandible_{sname}", 16, 40, mandible_fn, mat_lacquer,
+                thickness=0.0085 * S, bevel=0.0020 * S, split_deg=42, offset_dir=0.6,
             )
-            jbolt = bpy.context.active_object
-            jbolt.name = f"{prefix}JawBolt_Rear_{sname}"
-            jbolt.data.materials.append(mat_cavity)
-            jbolt.parent = parent_obj
-            parts.append(jbolt)
 
-            bpy.ops.mesh.primitive_cylinder_add(
-                vertices=6, radius=0.014 * S, depth=0.012 * S,
-                location=(side * 0.148 * S, -0.398 * S, -0.300 * S),
-                rotation=(math.radians(80), 0, side * math.radians(-20)),
-            )
-            jboltf = bpy.context.active_object
-            jboltf.name = f"{prefix}JawBolt_Front_{sname}"
-            jboltf.data.materials.append(mat_cavity)
-            jboltf.parent = parent_obj
-            parts.append(jboltf)
+            # 3 Countersunk Circular Machined Socket Bolts (flush perpendicular to face_pt)
+            add_surface_bolt(f"FaceBolt_Ear_{sname}", side * 75.5, -0.022 * S, 0.0125 * S)
+            add_surface_bolt(f"FaceBolt_Jaw_{sname}", side * 59.0, -0.248 * S, 0.0130 * S)
+            add_surface_bolt(f"FaceBolt_Chin_{sname}", side * 23.0, -0.340 * S, 0.0120 * S)
 
-            # Temple Mounting Panel + 2 recessed hex micro-bolts bridging BrowArmor, CheekShield & EarHub
-            temple_grid = [
-                [(side * 0.404 * S, -0.228 * S, +0.092 * S), (side * 0.432 * S, -0.072 * S, +0.095 * S)],
-                [(side * 0.402 * S, -0.220 * S, +0.165 * S), (side * 0.428 * S, -0.068 * S, +0.168 * S)],
-            ]
-            parts.append(make_faceted_grid_obj(f"{prefix}TemplePanel_{sname}", temple_grid, mat_dark, parent_obj, thickness=0.010 * S, bevel=0.0025 * S))
-
-            for tbi, (tbx, tby, tbz) in enumerate([
-                (side * 0.420 * S, -0.170 * S, +0.132 * S),
-                (side * 0.428 * S, -0.110 * S, +0.134 * S),
-            ]):
-                bpy.ops.mesh.primitive_cylinder_add(
-                    vertices=6, radius=0.011 * S, depth=0.010 * S,
-                    location=(tbx, tby, tbz),
-                    rotation=(math.radians(82), 0, side * math.radians(-70)),
-                )
-                tbolt = bpy.context.active_object
-                tbolt.name = f"{prefix}TempleBolt_{sname}_{tbi}"
-                tbolt.data.materials.append(mat_cavity)
-                tbolt.parent = parent_obj
-                parts.append(tbolt)
-
-        # 5E. Flat-Faceted Trapezoidal Chin Block (recessed ChinGuardCore + beveled outer ChinGuard_L/R wings)
-        chin_core_grid = [
-            [(-0.088 * S, -0.395 * S, -0.412 * S), (-0.042 * S, -0.420 * S, -0.418 * S), (0.042 * S, -0.420 * S, -0.418 * S), (0.088 * S, -0.395 * S, -0.412 * S)],
-            [(-0.106 * S, -0.432 * S, -0.348 * S), (-0.048 * S, -0.456 * S, -0.354 * S), (0.048 * S, -0.456 * S, -0.354 * S), (0.106 * S, -0.432 * S, -0.348 * S)],
-            [(-0.114 * S, -0.416 * S, -0.272 * S), (-0.052 * S, -0.438 * S, -0.278 * S), (0.052 * S, -0.438 * S, -0.278 * S), (0.114 * S, -0.416 * S, -0.272 * S)],
-        ]
-        parts.append(make_faceted_grid_obj(f"{prefix}ChinGuardCore", chin_core_grid, mat_dark, parent_obj, thickness=0.015 * S, bevel=0.004 * S))
-
-        # Central chin notch bezel & stepped inner lip
-        bpy.ops.mesh.primitive_cube_add(
-            size=1.0,
-            location=(0.0, -0.452 * S, -0.378 * S),
-            rotation=(math.radians(10), 0, 0),
+        # 5C. Flush Armored ChinPlate + Recessed Lower Chin Notch Undercut (no protruding front slab)
+        def chin_fn(u, v):
+            ang = -16.5 + u * 33.0
+            a = abs(ang)
+            zb = (-0.415 + 0.017 * ((a / 16.5) ** 1.6)) * S
+            zt = z_muzzle_bot(ang) - 0.004 * S
+            return face_pt(ang, zb + v * (zt - zb), offset=0.0028 * S)
+        make_surface_panel(
+            f"{prefix}ChinPlate", 14, 26, chin_fn, mat_lacquer,
+            thickness=0.009 * S, bevel=0.0020 * S, split_deg=42, offset_dir=0.6,
         )
-        cnotch = bpy.context.active_object
-        cnotch.name = f"{prefix}ChinNotch"
-        cnotch.scale = (0.048 * S, 0.014 * S, 0.022 * S)
-        cnotch.data.materials.append(mat_cavity)
-        cnotch.parent = parent_obj
-        parts.append(cnotch)
 
-        for side, sname in [(-1, "L"), (1, "R")]:
-            chin_wing_grid = [
-                [(side * 0.044 * S, -0.426 * S, -0.416 * S), (side * 0.095 * S, -0.402 * S, -0.405 * S), (side * 0.122 * S, -0.368 * S, -0.362 * S)],
-                [(side * 0.050 * S, -0.464 * S, -0.352 * S), (side * 0.112 * S, -0.436 * S, -0.342 * S), (side * 0.148 * S, -0.398 * S, -0.305 * S)],
-                [(side * 0.052 * S, -0.442 * S, -0.278 * S), (side * 0.112 * S, -0.418 * S, -0.268 * S), (side * 0.140 * S, -0.380 * S, -0.252 * S)],
-            ]
-            parts.append(make_faceted_grid_obj(f"{prefix}ChinGuard_{sname}", chin_wing_grid, mat_lacquer, parent_obj, thickness=0.016 * S, bevel=0.0045 * S))
+        def chin_trim_fn(u, v):
+            ang = -7.5 + u * 15.0
+            a = abs(ang)
+            zb = (-0.414 + 0.006 * ((a / 7.5) ** 1.4)) * S
+            zt = (-0.358 - 0.012 * ((a / 7.5) ** 1.4)) * S
+            return face_pt(ang, zb + v * (zt - zb), offset=0.0005 * S)
+        make_surface_panel(
+            f"{prefix}ChinTrim", 8, 16, chin_trim_fn, mat_dark,
+            thickness=0.006 * S, bevel=0.0012 * S, split_deg=40, offset_dir=0.2,
+        )
 
+        for side in (-1, 1):
             bpy.ops.mesh.primitive_cylinder_add(
                 vertices=10, radius=0.010 * S, depth=0.14 * S,
-                location=(side * 0.12 * S, -0.16 * S, -0.34 * S),
+                location=(side * 0.12 * S, -0.08 * S, -0.34 * S),
                 rotation=(math.radians(32), side * math.radians(-18), 0),
             )
             sub_p = bpy.context.active_object
@@ -538,15 +603,15 @@ def build_ryujin():
             sub_p.parent = parent_obj
             parts.append(sub_p)
 
-        # 6. Sleek Low-Profile Circular Ear-Pods with Single Crisp Machined Diagonal Slot Groove
+        # 6. Sleek Tucked Circular Ear-Pods (flush inside skull/jaw contour with zero lower lip overhang)
         for side, sname in [(-1, "L"), (1, "R")]:
             bm_ear = bmesh.new()
             profile = [
-                (0.0, 0.018), (0.125, 0.018), (0.132, 0.008), (0.146, 0.008),
-                (0.152, 0.026), (0.178, 0.026), (0.188, 0.010), (0.188, -0.045), (0.0, -0.045),
+                (0.0, 0.015), (0.096, 0.015), (0.102, 0.005), (0.114, 0.005),
+                (0.120, 0.020), (0.138, 0.020), (0.146, 0.008), (0.146, -0.045), (0.0, -0.045),
             ]
             prev_ring = None
-            segs = 36
+            segs = 40
             for rad, zz in profile:
                 ring = []
                 for s in range(segs):
@@ -561,39 +626,38 @@ def build_ryujin():
                             pass
                 prev_ring = ring
             ear_obj = make_obj(f"{prefix}EarHub_{sname}", bm_ear, mat_lacquer, parent=parent_obj)
-            ear_obj.location = (side * 0.432 * S, 0.032 * S, 0.052 * S)
-            ear_obj.rotation_euler = Euler((0, side * math.pi * 0.5, 0))
+            ear_obj.location = (side * 0.390 * S, 0.022 * S, 0.062 * S)
+            ear_obj.rotation_euler = Euler((0, side * math.radians(78), 0))
             parts.append(ear_obj)
 
-            # Single crisp diagonal slot groove across the ear-pod face (matte cavity)
+            # Single crisp diagonal slot groove parented in EarHub local coords
             bpy.ops.mesh.primitive_cube_add(
                 size=1.0,
-                location=(side * 0.452 * S, 0.032 * S, 0.052 * S),
-                rotation=(math.radians(34), 0, 0),
+                location=(0.0, 0.0, 0.015 * S),
+                rotation=(0, 0, math.radians(-34)),
             )
             eslot = bpy.context.active_object
             eslot.name = f"{prefix}EarSlot_{sname}"
-            eslot.scale = (0.014 * S, 0.145 * S, 0.020 * S)
+            eslot.scale = (0.108 * S, 0.015 * S, 0.012 * S)
             eslot.data.materials.append(mat_cavity)
-            eslot.parent = parent_obj
+            eslot.parent = ear_obj
             parts.append(eslot)
 
-            # Recessed ear-pod outer concentric ring groove + rear mounting lug bracket
+            # Recessed ear-pod outer concentric ring groove parented in EarHub local coords
             bpy.ops.mesh.primitive_torus_add(
-                major_radius=0.142 * S, minor_radius=0.006 * S,
-                major_segments=28, minor_segments=8,
-                location=(side * 0.452 * S, 0.032 * S, 0.052 * S),
-                rotation=(0, side * math.pi * 0.5, 0),
+                major_radius=0.108 * S, minor_radius=0.005 * S,
+                major_segments=32, minor_segments=8,
+                location=(0.0, 0.0, 0.016 * S),
             )
             egrove = bpy.context.active_object
             egrove.name = f"{prefix}EarRingSlot_{sname}"
             egrove.data.materials.append(mat_cavity)
-            egrove.parent = parent_obj
+            egrove.parent = ear_obj
             parts.append(egrove)
 
             bpy.ops.mesh.primitive_cube_add(
                 size=1.0,
-                location=(side * 0.395 * S, 0.195 * S, 0.052 * S),
+                location=(side * 0.376 * S, 0.175 * S, 0.056 * S),
                 rotation=(0, 0, side * math.radians(16)),
             )
             elug = bpy.context.active_object
