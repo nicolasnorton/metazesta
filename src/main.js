@@ -8,19 +8,19 @@ const PLATES = {
     num: '057',
     title: 'RYUJIN',
     img: './assets/plate-057-ryujin.png',
-    desc: 'Scout unit 057 beneath its storm-rolled cattleman brim. A single crimson visor cuts through desert rain while waxed lapels frame black ceramic armor.',
+    desc: 'Walker 057, the Rain-Line Drifter. Built around a crimson rangefinder and a quick-parting waxed duster, he spent four winters patrolling the dead relay corridor without missing a single handoff.',
   },
   '064': {
     num: '064',
     title: 'ARGENT SPUR',
     img: './assets/plate-064-argent-moult.png',
-    desc: 'Recovered along the northern relay flats. Brushed titanium ribs lock onto a weathered steel spine, poised mid-stride against crosswind grit.',
+    desc: 'Recovered upright at Marker 19 after eighteen months of radio blackout. Salt-scoured titanium ribs wrap a bare steel spine—stripped of its coat in a canyon blowout, still holding its stance.',
   },
   '078': {
     num: '078',
     title: 'CINDER VEIL',
     img: './assets/plate-078-cinder-bloom.png',
-    desc: 'Thermal-shielded vanguard carapace tested in alkali squalls. Black structural ribs divide translucent scarlet armor across the chest.',
+    desc: 'Tested along the glass-slag basins south of Meridian. Matte obsidian plates vent kiln-grade heat across scarlet thermal channels while crosswind grit burns off the shoulders.',
   },
 };
 const PLATE_ORDER = ['057', '064', '078'];
