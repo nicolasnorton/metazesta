@@ -266,7 +266,7 @@ a {
 .hero-wordmark {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 16.5%;
   transform: translate(-50%, -50%);
   width: min(54vw, 720px);
   z-index: 6;
@@ -277,7 +277,7 @@ a {
 
 #cover[data-framing="full"] .hero-wordmark {
   opacity: 0;
-  transform: translate(-50%, -32%);
+  transform: translate(-50%, -68%);
 }
 
 .hero-wordmark svg {
@@ -1234,6 +1234,7 @@ a {
 
   .hero-wordmark {
     left: 50%;
+    top: 25.5%;
     width: 84vw;
   }
 
