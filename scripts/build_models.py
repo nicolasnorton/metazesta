@@ -93,6 +93,50 @@ def add_solidify_bevel_subsurf(obj, thickness=0.02, bevel=0.008, subsurf=1):
         sub.render_levels = subsurf
 
 
+def add_faceted_armor_modifiers(obj, thickness=0.004, bevel=0.0011, split_deg=24):
+    """Crisp flat-faceted stealth armor modifiers with sharp specular chamfers and zero tubular smoothing."""
+    if thickness > 0:
+        sol = obj.modifiers.new("Solidify", "SOLIDIFY")
+        sol.thickness = thickness
+        sol.offset = 0.0
+        sol.use_rim = True
+    if bevel > 0:
+        bev = obj.modifiers.new("Bevel", "BEVEL")
+        bev.width = bevel
+        bev.segments = 2
+        bev.limit_method = "ANGLE"
+        bev.angle_limit = math.radians(20)
+    es = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT")
+    es.split_angle = math.radians(split_deg)
+    es.use_edge_angle = True
+
+
+def make_faceted_grid_obj(name, grid_pts, mat, parent, thickness=0.004, bevel=0.0011, split_deg=24):
+    """Build a crisp flat-shaded faceted panel object directly from an explicit 2D grid of (x, y, z) coordinates."""
+    bm = bmesh.new()
+    rows = len(grid_pts)
+    cols = len(grid_pts[0])
+    verts = [[bm.verts.new(pt) for pt in row] for row in grid_pts]
+    bm.verts.ensure_lookup_table()
+    uv_layer = bm.loops.layers.uv.verify()
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            try:
+                f = bm.faces.new((verts[r][c], verts[r][c + 1], verts[r + 1][c + 1], verts[r + 1][c]))
+                u0, u1 = c / max(1, cols - 1), (c + 1) / max(1, cols - 1)
+                v0, v1 = r / max(1, rows - 1), (r + 1) / max(1, rows - 1)
+                f.loops[0][uv_layer].uv = (u0, v0)
+                f.loops[1][uv_layer].uv = (u1, v0)
+                f.loops[2][uv_layer].uv = (u1, v1)
+                f.loops[3][uv_layer].uv = (u0, v1)
+            except ValueError:
+                pass
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    obj = make_obj(name, bm, mat, parent=parent, smooth=False)
+    add_faceted_armor_modifiers(obj, thickness=thickness, bevel=bevel, split_deg=split_deg)
+    return obj
+
+
 def create_lofted_grid(bm, rows, cols, fn, closed_u=False):
     verts = []
     uvs = []
@@ -263,17 +307,17 @@ def build_ryujin():
         S = head_scale
         parts = []
 
-        # 1. Cranium core dome
+        # 1. Cranium core dome (narrowed below visor so hollowed sub-cheek recesses stay deep & clean)
         bm_c = bmesh.new()
         bmesh.ops.create_uvsphere(bm_c, u_segments=44, v_segments=28, radius=0.47 * S)
         for v in bm_c.verts:
-            v.co.x *= 0.88
-            v.co.y *= 1.02
-            v.co.z *= 1.12
-            if v.co.z < -0.15 * S:
-                t = (-0.15 * S - v.co.z) / (0.45 * S)
-                v.co.x *= max(0.55, 1.0 - t * 0.35)
-                v.co.y *= max(0.65, 1.0 - t * 0.25)
+            v.co.x *= 0.86
+            v.co.y *= 1.00
+            v.co.z *= 1.10
+            if v.co.z < 0.0:
+                t = (-v.co.z) / (0.50 * S)
+                v.co.x *= max(0.46, 1.0 - t * 0.48)
+                v.co.y *= max(0.56, 1.0 - t * 0.36)
             v.co.z += 0.05 * S
         parts.append(make_obj(f"{prefix}CraniumCore", bm_c, mat_dark, parent=parent_obj))
 
@@ -346,96 +390,100 @@ def build_ryujin():
             add_solidify_bevel_subsurf(blade, thickness=0.014 * S, bevel=0.004 * S, subsurf=0)
             parts.append(blade)
 
-        # 5. Sculpted Stealth-V Faceplate (Bold Forward-Angled Muzzle Wedge + Broad Zygomatic Cheeks)
-        bm_mz = bmesh.new()
-        def muzzle_fn(u, v):
-            ang = math.radians(-23 + u * 46)
-            z = (-0.29 + v * 0.345) * S
-            chin_t = 1.0 - v
-            # Gentler vertical taper so front plane catches studio key & fill highlights cleanly
-            r = 0.474 * S * (1.0 - 0.22 * math.pow(chin_t, 1.10))
-            center_k = max(0.0, 1.0 - abs(u * 2.0 - 1.0))
-            nose_ridge = 0.038 * S * center_k * (0.45 + 0.55 * v)
-            chin_fwd = 0.068 * S * (center_k ** 0.75) * chin_t
-            v_top = -0.016 * S * center_k * (v ** 2.0)
-            return (math.sin(ang) * r * (0.88 - 0.14 * chin_t), -math.cos(ang) * r * 1.05 - chin_fwd - nose_ridge, z + v_top)
-        create_lofted_grid(bm_mz, 12, 14, muzzle_fn)
-        muzzle = make_obj(f"{prefix}MuzzlePlate", bm_mz, mat_lacquer, parent=parent_obj)
-        add_solidify_bevel_subsurf(muzzle, thickness=0.020 * S, bevel=0.006 * S, subsurf=0)
-        parts.append(muzzle)
+        # 5. Planar Stealth-Faceted Faceplate (Angular Muzzle Shield + Sharp Cheekbone Blades + Concave Vent Pocket + L-Mandible)
+        # 5A. Central Flat-Planed Muzzle Shield (4 rows x 5 cols inverted stealth pentagon, crisp edge chamfers)
+        muzzle_grid = [
+            # row 0: bottom V-taper meeting ChinGuard
+            [(-0.132 * S, -0.355 * S, -0.245 * S), (-0.070 * S, -0.420 * S, -0.262 * S), (0.0, -0.442 * S, -0.272 * S), (0.070 * S, -0.420 * S, -0.262 * S), (0.132 * S, -0.355 * S, -0.245 * S)],
+            # row 1: lower muzzle crease
+            [(-0.160 * S, -0.400 * S, -0.140 * S), (-0.080 * S, -0.472 * S, -0.155 * S), (0.0, -0.495 * S, -0.160 * S), (0.080 * S, -0.472 * S, -0.155 * S), (0.160 * S, -0.400 * S, -0.140 * S)],
+            # row 2: mid nasal bridge shield plane
+            [(-0.180 * S, -0.442 * S, -0.012 * S), (-0.088 * S, -0.506 * S, -0.020 * S), (0.0, -0.528 * S, -0.025 * S), (0.088 * S, -0.506 * S, -0.020 * S), (0.180 * S, -0.442 * S, -0.012 * S)],
+            # row 3: sub-visor upper edge with subtle central nasal notch
+            [(-0.185 * S, -0.458 * S, +0.076 * S), (-0.092 * S, -0.505 * S, +0.072 * S), (0.0, -0.522 * S, +0.066 * S), (0.092 * S, -0.505 * S, +0.072 * S), (0.185 * S, -0.458 * S, +0.076 * S)],
+        ]
+        parts.append(make_faceted_grid_obj(f"{prefix}MuzzlePlate", muzzle_grid, mat_lacquer, parent_obj, thickness=0.016 * S, bevel=0.005 * S))
 
         for side, sname in [(-1, "L"), (1, "R")]:
-            bm_cs = bmesh.new()
-            def cheek_fn(u, v):
-                ang = math.radians(side * (24 + u * 39))
-                z = (-0.24 + v * 0.315) * S
-                chin_t = 1.0 - v
-                r = 0.474 * S * (1.0 - 0.14 * math.pow(chin_t, 1.06))
-                cheek_facet = 0.030 * S * math.sin(v * math.pi * 0.88) * (1.0 - u * 0.30)
-                up_outer = 0.020 * S * u * v
-                return (math.sin(ang) * (r * 0.92 + cheek_facet), -math.cos(ang) * (r * 1.06 + cheek_facet * 0.65), z + up_outer)
-            create_lofted_grid(bm_cs, 10, 10, cheek_fn)
-            cs = make_obj(f"{prefix}CheekShield_{sname}", bm_cs, mat_lacquer, parent=parent_obj)
-            add_solidify_bevel_subsurf(cs, thickness=0.020 * S, bevel=0.005 * S, subsurf=0)
-            parts.append(cs)
+            # 5B. Sharp Angular Zygomatic Cheekbone Blade (tucked right below outer visor back to EarHub)
+            cheek_blade_grid = [
+                # row 0: lower crisp ridge bordering recessed pocket
+                [(side * 0.172 * S, -0.432 * S, -0.048 * S), (side * 0.298 * S, -0.352 * S, -0.036 * S), (side * 0.396 * S, -0.212 * S, -0.016 * S), (side * 0.422 * S, -0.068 * S, +0.004 * S)],
+                # row 1: sharp protruding zygomatic cheekbone apex catching studio specular
+                [(side * 0.184 * S, -0.464 * S, +0.018 * S), (side * 0.322 * S, -0.386 * S, +0.024 * S), (side * 0.422 * S, -0.238 * S, +0.036 * S), (side * 0.442 * S, -0.076 * S, +0.048 * S)],
+                # row 2: upper visor channel bezel rim
+                [(side * 0.176 * S, -0.452 * S, +0.078 * S), (side * 0.304 * S, -0.376 * S, +0.086 * S), (side * 0.404 * S, -0.230 * S, +0.092 * S), (side * 0.430 * S, -0.076 * S, +0.095 * S)],
+            ]
+            parts.append(make_faceted_grid_obj(f"{prefix}CheekShield_{sname}", cheek_blade_grid, mat_lacquer, parent_obj, thickness=0.015 * S, bevel=0.0045 * S))
 
-            bm_jaw = bmesh.new()
-            def jaw_fn(u, v):
-                ang = math.radians(side * (63 + u * 36))
-                z = (-0.28 + v * 0.34) * S
-                r = 0.456 * S * (1.0 - 0.20 * (1.0 - v))
-                return (math.sin(ang) * r * 0.93, -math.cos(ang) * r * 0.99, z)
-            create_lofted_grid(bm_jaw, 8, 8, jaw_fn)
-            jaw = make_obj(f"{prefix}Mandible_{sname}", bm_jaw, mat_lacquer, parent=parent_obj)
-            add_solidify_bevel_subsurf(jaw, thickness=0.022 * S, bevel=0.005 * S, subsurf=0)
-            parts.append(jaw)
+            # 5C. Recessed Matte Concave Sub-Cheek Vent Pocket (seals solidly into EarHub & CraniumCore with zero see-through)
+            recess_grid = [
+                [(side * 0.130 * S, -0.365 * S, -0.260 * S), (side * 0.228 * S, -0.285 * S, -0.242 * S), (side * 0.324 * S, -0.162 * S, -0.198 * S), (side * 0.388 * S, +0.045 * S, -0.142 * S)],
+                [(side * 0.140 * S, -0.382 * S, -0.140 * S), (side * 0.246 * S, -0.304 * S, -0.128 * S), (side * 0.348 * S, -0.172 * S, -0.098 * S), (side * 0.402 * S, +0.045 * S, -0.068 * S)],
+                [(side * 0.152 * S, -0.408 * S, -0.022 * S), (side * 0.270 * S, -0.332 * S, -0.010 * S), (side * 0.376 * S, -0.188 * S, +0.008 * S), (side * 0.416 * S, +0.045 * S, +0.036 * S)],
+            ]
+            parts.append(make_faceted_grid_obj(f"{prefix}CheekRecess_{sname}", recess_grid, mat_dark, parent_obj, thickness=0.016 * S, bevel=0.003 * S))
 
-            # 4 Delicate Micro Gill/Vent Slats along lower rear cheek flank ahead of ear-pod (matte cavity)
+            # 5D. Distinct Angular L-Shaped Lower Jawbone Strut + Corner Machined Socket Bolt
+            mandible_grid = [
+                # row 0: clean sub-jaw underside return bevel
+                [(side * 0.112 * S, -0.365 * S, -0.352 * S), (side * 0.214 * S, -0.285 * S, -0.340 * S), (side * 0.318 * S, -0.172 * S, -0.298 * S), (side * 0.374 * S, -0.052 * S, -0.182 * S), (side * 0.394 * S, +0.030 * S, -0.092 * S)],
+                # row 1: sharp bold outer jawline angle ridge
+                [(side * 0.146 * S, -0.404 * S, -0.300 * S), (side * 0.252 * S, -0.322 * S, -0.290 * S), (side * 0.364 * S, -0.194 * S, -0.252 * S), (side * 0.414 * S, -0.068 * S, -0.142 * S), (side * 0.430 * S, +0.034 * S, -0.062 * S)],
+                # row 2: crisp upper rim framing CheekRecess pocket (gentler tilt so highlight stays satin, not chrome)
+                [(side * 0.138 * S, -0.386 * S, -0.262 * S), (side * 0.240 * S, -0.308 * S, -0.252 * S), (side * 0.348 * S, -0.184 * S, -0.212 * S), (side * 0.402 * S, -0.060 * S, -0.106 * S), (side * 0.418 * S, +0.028 * S, -0.036 * S)],
+            ]
+            parts.append(make_faceted_grid_obj(f"{prefix}Mandible_{sname}", mandible_grid, mat_lacquer, parent_obj, thickness=0.018 * S, bevel=0.0045 * S))
+
+            # 4 Crisp Diagonal Gill/Vent Slats proudly visible on the recessed CheekRecess pocket surface
             for vi in range(4):
-                ang_v = math.radians(side * (56 + vi * 4.4))
-                zz_v = (-0.115 - vi * 0.018) * S
-                rr_v = 0.464 * S
-                vx = math.sin(ang_v) * rr_v * 0.93
-                vy = -math.cos(ang_v) * rr_v * 1.01
+                vt = vi / 3.0
+                vx = side * (0.246 + vt * 0.080) * S
+                vy = (-0.316 + vt * 0.100) * S
+                vz = (-0.122 + vt * 0.024) * S
                 bpy.ops.mesh.primitive_cube_add(
                     size=1.0,
-                    location=(vx, vy, zz_v),
-                    rotation=(math.radians(14), side * math.radians(26), -ang_v),
+                    location=(vx, vy, vz),
+                    rotation=(math.radians(16), side * math.radians(24), side * math.radians(-52)),
                 )
                 vent = bpy.context.active_object
                 vent.name = f"{prefix}JawVent_{sname}_{vi}"
-                vent.scale = (0.011 * S, 0.014 * S, 0.040 * S)
+                vent.scale = (0.014 * S, 0.018 * S, 0.044 * S)
                 vent.data.materials.append(mat_cavity)
                 vent.parent = parent_obj
                 parts.append(vent)
 
-        # Clean Recessed Chin Seam + Beveled Split Chin Guard (no clunky mouth grille bricks!)
-        bm_cg_core = bmesh.new()
-        def chin_core_fn(u, v):
-            ang = math.radians(-17 + u * 34)
-            z = (-0.415 + v * 0.125) * S
-            r = 0.335 * S * (1.0 - 0.15 * (1.0 - v))
-            return (math.sin(ang) * r * 0.80, -math.cos(ang) * r * 1.13 - 0.044 * S, z)
-        create_lofted_grid(bm_cg_core, 5, 8, chin_core_fn)
-        chin_core = make_obj(f"{prefix}ChinGuardCore", bm_cg_core, mat_dark, parent=parent_obj)
-        add_solidify_bevel_subsurf(chin_core, thickness=0.020 * S, bevel=0.004 * S, subsurf=0)
-        parts.append(chin_core)
+            # Tiny recessed machined hex bolt at angular jawbone corner
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.018 * S, depth=0.012 * S,
+                location=(side * 0.344 * S, -0.205 * S, -0.236 * S),
+                rotation=(math.radians(72), 0, side * math.radians(-56)),
+            )
+            jbolt = bpy.context.active_object
+            jbolt.name = f"{prefix}JawBolt_{sname}"
+            jbolt.data.materials.append(mat_cavity)
+            jbolt.parent = parent_obj
+            parts.append(jbolt)
+
+        # 5E. Flat-Faceted Trapezoidal Chin Block (recessed ChinGuardCore + beveled outer ChinGuard_L/R wings)
+        chin_core_grid = [
+            [(-0.088 * S, -0.395 * S, -0.412 * S), (-0.042 * S, -0.420 * S, -0.418 * S), (0.042 * S, -0.420 * S, -0.418 * S), (0.088 * S, -0.395 * S, -0.412 * S)],
+            [(-0.106 * S, -0.432 * S, -0.348 * S), (-0.048 * S, -0.456 * S, -0.354 * S), (0.048 * S, -0.456 * S, -0.354 * S), (0.106 * S, -0.432 * S, -0.348 * S)],
+            [(-0.114 * S, -0.416 * S, -0.272 * S), (-0.052 * S, -0.438 * S, -0.278 * S), (0.052 * S, -0.438 * S, -0.278 * S), (0.114 * S, -0.416 * S, -0.272 * S)],
+        ]
+        parts.append(make_faceted_grid_obj(f"{prefix}ChinGuardCore", chin_core_grid, mat_dark, parent_obj, thickness=0.015 * S, bevel=0.004 * S))
 
         for side, sname in [(-1, "L"), (1, "R")]:
-            bm_cg = bmesh.new()
-            def chin_half_fn(u, v, sd=side):
-                ang = math.radians(sd * (2 + u * 21))
-                z = (-0.405 + v * 0.112) * S
-                r = 0.352 * S * (1.0 - 0.16 * (1.0 - v))
-                return (math.sin(ang) * r * 0.83, -math.cos(ang) * r * 1.15 - 0.046 * S, z)
-            create_lofted_grid(bm_cg, 5, 6, chin_half_fn)
-            chin = make_obj(f"{prefix}ChinGuard_{sname}", bm_cg, mat_lacquer, parent=parent_obj)
-            add_solidify_bevel_subsurf(chin, thickness=0.022 * S, bevel=0.005 * S, subsurf=0)
-            parts.append(chin)
+            chin_wing_grid = [
+                [(side * 0.044 * S, -0.426 * S, -0.416 * S), (side * 0.095 * S, -0.402 * S, -0.405 * S), (side * 0.122 * S, -0.368 * S, -0.362 * S)],
+                [(side * 0.050 * S, -0.464 * S, -0.352 * S), (side * 0.112 * S, -0.436 * S, -0.342 * S), (side * 0.148 * S, -0.398 * S, -0.305 * S)],
+                [(side * 0.052 * S, -0.442 * S, -0.278 * S), (side * 0.112 * S, -0.418 * S, -0.268 * S), (side * 0.140 * S, -0.380 * S, -0.252 * S)],
+            ]
+            parts.append(make_faceted_grid_obj(f"{prefix}ChinGuard_{sname}", chin_wing_grid, mat_lacquer, parent_obj, thickness=0.016 * S, bevel=0.0045 * S))
 
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=10, radius=0.011 * S, depth=0.14 * S,
-                location=(side * 0.14 * S, -0.22 * S, -0.34 * S),
+                vertices=10, radius=0.010 * S, depth=0.14 * S,
+                location=(side * 0.12 * S, -0.16 * S, -0.34 * S),
                 rotation=(math.radians(32), side * math.radians(-18), 0),
             )
             sub_p = bpy.context.active_object
