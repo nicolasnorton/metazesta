@@ -325,7 +325,7 @@ export function createExhibitsRenderer(canvas, sections) {
         vec3 N = normalize(vNormal);
         vec3 V = normalize(vViewDir);
         vec3 R = refract(-V, N, 1.0 / 1.56);
-        // Zoomed specimen crop centering on Ash Veil's crimson visor & titanium ear drum
+        // Zoomed specimen crop centering on Ryujin's crimson visor & titanium ear drum
         vec2 uv = vec2(0.56, 0.50) + vWorldPos.xy * 0.24 + R.xy * 0.16;
         vec2 disp = R.xy * 0.015;
         vec3 refracted = vec3(
