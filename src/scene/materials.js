@@ -7,58 +7,67 @@ import * as THREE from 'three';
  */
 function buildStudioSoftboxScene() {
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x202731);
+  envScene.background = new THREE.Color(0x232528);
 
-  // Broad overcast overhead sky canopy
+  // Broad overcast overhead sky canopy (neutral cool-daylight gray, avoids blue cast on obsidian)
   const canopy = new THREE.Mesh(
     new THREE.PlaneGeometry(22, 22),
-    new THREE.MeshBasicMaterial({ color: 0xe6ecf2, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xeaebee, side: THREE.DoubleSide })
   );
   canopy.position.set(0, 7.5, 1.5);
   canopy.rotation.x = Math.PI * 0.5;
   envScene.add(canopy);
 
-  // Left vertical diffused softbox strip (sleek linear temple/brow highlight)
+  // Left vertical diffused softbox strip (sleek linear temple/brow/cheek highlight)
   const leftStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.8, 11),
-    new THREE.MeshBasicMaterial({ color: 0xf4f8fc, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(3.2, 11),
+    new THREE.MeshBasicMaterial({ color: 0xf4f5f7, side: THREE.DoubleSide })
   );
-  leftStrip.position.set(-7.5, 1.5, 4.5);
+  leftStrip.position.set(-7.5, 1.4, 4.8);
   leftStrip.lookAt(0, 0, 0);
   envScene.add(leftStrip);
 
-  // Right vertical softbox strip (warm-neutral fill strip)
+  // Right vertical softbox strip (neutral fill strip)
   const rightStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 10),
-    new THREE.MeshBasicMaterial({ color: 0xd9e1e8, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(3.6, 10),
+    new THREE.MeshBasicMaterial({ color: 0xdcdddf, side: THREE.DoubleSide })
   );
-  rightStrip.position.set(7.5, 1.8, 4.0);
+  rightStrip.position.set(7.5, 1.6, 4.4);
   rightStrip.lookAt(0, 0, 0);
   envScene.add(rightStrip);
 
   // Back-left crisp rim edge strip
   const rimStrip = new THREE.Mesh(
     new THREE.PlaneGeometry(4.5, 8),
-    new THREE.MeshBasicMaterial({ color: 0xe6eff8, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xeaecef, side: THREE.DoubleSide })
   );
   rimStrip.position.set(-4.5, 3.2, -7.2);
   rimStrip.lookAt(0, 0, 0);
   envScene.add(rimStrip);
 
-  // Broad frontal overcast sky reflection card so anatomical torso/arms/thighs catch crisp highlights
+  // Broad frontal overcast sky reflection card + eye-level soft fill so face bevels catch silky light
   const frontCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 7),
-    new THREE.MeshBasicMaterial({ color: 0x9aa4b0, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xd6d8dc, side: THREE.DoubleSide })
   );
-  frontCard.position.set(0.8, 2.6, 8.5);
+  frontCard.position.set(1.0, 1.4, 8.0);
   frontCard.lookAt(0, 0, 0);
   envScene.add(frontCard);
 
-  // Low oblique side fill cards so vertical armor bevels on legs & forearms catch soft cool gradients
+  // Eye/chin level frontal bounce card to cleanly illuminate lower cheek facets, muzzle wedge & chin bevels
+  const chinFill = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 6),
+    new THREE.MeshBasicMaterial({ color: 0xc4c8ce, side: THREE.DoubleSide })
+  );
+  chinFill.position.set(-0.6, -0.8, 7.4);
+  chinFill.lookAt(0, 0, 0);
+  envScene.add(chinFill);
+
+  // Low oblique side fill cards so vertical armor bevels on legs & forearms catch neutral satin gradients
   for (const sx of [-5.5, 5.5]) {
     const sideCard = new THREE.Mesh(
       new THREE.PlaneGeometry(5, 6),
-      new THREE.MeshBasicMaterial({ color: 0x4c5868, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0x5c6066, side: THREE.DoubleSide })
     );
     sideCard.position.set(sx, -2.0, 6.5);
     sideCard.lookAt(0, -1, 0);
@@ -134,81 +143,78 @@ export function createMetazestaMaterials(renderer) {
     return t;
   };
 
-  const armorMicroTex = setupTileTex('./assets/textures/armor-carbon-micro.jpg?v=1', 3.5, 3.5, true);
-  const titaniumTex = setupTileTex('./assets/textures/titanium-brushed.jpg?v=1', 3.0, 3.0, true);
-  const woolTex = setupTileTex('./assets/textures/waxed-canvas.jpg?v=1', 6.0, 6.0, true);
-  const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=1', 3.2, 3.2, true);
+  const armorMicroTex = setupTileTex('./assets/textures/armor-carbon-micro.jpg?v=2', 3.0, 3.0, true);
+  const titaniumTex = setupTileTex('./assets/textures/titanium-brushed.jpg?v=2', 3.0, 3.0, true);
+  const woolTex = setupTileTex('./assets/textures/waxed-canvas.jpg?v=2', 6.0, 6.0, true);
+  const feltTex = setupTileTex('./assets/textures/weathered-felt.jpg?v=2', 3.2, 3.2, true);
 
+  // Micro-bead-blasted satin-matte neutral obsidian aerospace armor (lifted sRGB for linear sceneTarget -> ACES)
   const lacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x383e48,
+    color: 0x52565e,
     map: armorMicroTex,
-    roughnessMap: armorMicroTex,
-    metalness: 0.56,
-    roughness: 0.36,
-    clearcoat: 0.40,
-    clearcoatRoughness: 0.18,
-    bumpMap: armorMicroTex,
-    bumpScale: 0.015,
+    metalness: 0.42,
+    roughness: 0.34,
+    clearcoat: 0.20,
+    clearcoatRoughness: 0.24,
+    bumpMap: wetBumpTex,
+    bumpScale: 0.005,
     envMap,
-    envMapIntensity: 1.65,
+    envMapIntensity: 1.85,
   });
 
+  // Rich weathered dark charcoal-umber matte wool felt (lifted sRGB for linear pipeline)
   const hatLacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x524942,
+    color: 0x766c63,
     map: feltTex,
     bumpMap: feltTex,
-    bumpScale: 0.024,
+    bumpScale: 0.028,
     metalness: 0.0,
-    roughness: 0.93,
-    clearcoat: 0.04,
-    clearcoatRoughness: 0.55,
-    sheen: 0.60,
-    sheenRoughness: 0.70,
-    sheenColor: new THREE.Color(0x706a65),
+    roughness: 0.95,
+    clearcoat: 0.0,
+    sheen: 0.34,
+    sheenRoughness: 0.80,
+    sheenColor: new THREE.Color(0x8a8076),
     envMap,
-    envMapIntensity: 0.65,
+    envMapIntensity: 0.42,
     side: THREE.DoubleSide,
   });
 
   const titanium = new THREE.MeshStandardMaterial({
-    color: 0xa2aab4,
+    color: 0xbac0c8,
     map: titaniumTex,
-    metalness: 0.90,
-    roughness: 0.30,
-    roughnessMap: titaniumTex,
+    metalness: 0.88,
+    roughness: 0.28,
     bumpMap: titaniumTex,
-    bumpScale: 0.012,
+    bumpScale: 0.009,
     envMap,
-    envMapIntensity: 1.40,
+    envMapIntensity: 1.50,
   });
 
   const darkMetal = new THREE.MeshStandardMaterial({
-    color: 0x424a56,
+    color: 0x484d56,
     map: titaniumTex,
     bumpMap: titaniumTex,
-    bumpScale: 0.010,
-    metalness: 0.78,
+    bumpScale: 0.008,
+    metalness: 0.68,
     roughness: 0.38,
     envMap,
-    envMapIntensity: 1.28,
+    envMapIntensity: 1.32,
   });
 
-  // Matte weathered waxed-cotton storm canvas longcoat
+  // Unmistakably matte dark charcoal waxed-cotton storm canvas longcoat (lifted slightly lighter than armor)
   const wool = new THREE.MeshPhysicalMaterial({
-    color: 0x464c54,
+    color: 0x626770,
     map: woolTex,
-    roughnessMap: woolTex,
-    metalness: 0.02,
-    roughness: 0.89,
-    clearcoat: 0.05,
-    clearcoatRoughness: 0.48,
-    sheen: 0.55,
-    sheenRoughness: 0.64,
-    sheenColor: new THREE.Color(0x6a7480),
+    metalness: 0.0,
+    roughness: 0.92,
+    clearcoat: 0.0,
+    sheen: 0.28,
+    sheenRoughness: 0.78,
+    sheenColor: new THREE.Color(0x7c828c),
     bumpMap: woolTex,
-    bumpScale: 0.028,
+    bumpScale: 0.022,
     envMap,
-    envMapIntensity: 0.72,
+    envMapIntensity: 0.36,
     side: THREE.DoubleSide,
   });
 
@@ -230,13 +236,13 @@ export function createMetazestaMaterials(renderer) {
       void main() {
         float hx = 1.0 - abs(vUv.x * 2.0 - 1.0);
         float hy = 1.0 - abs(vUv.y * 2.0 - 1.0);
-        float core = pow(clamp(hy, 0.0, 1.0), 1.6) * pow(clamp(hx, 0.0, 1.0), 0.55);
-        float hot = pow(clamp(hy, 0.0, 1.0), 3.6) * pow(clamp(hx, 0.0, 1.0), 1.1);
-        vec3 deep = vec3(0.28, 0.015, 0.012);
-        vec3 mid = vec3(1.0, 0.13, 0.07);
-        vec3 bright = vec3(1.0, 0.48, 0.34);
-        vec3 col = mix(deep, mid, core) + bright * hot * (0.55 + uBoost * 0.95);
-        col *= (1.0 + uBoost * 0.45);
+        float core = pow(clamp(hy, 0.0, 1.0), 1.35) * pow(clamp(hx, 0.0, 1.0), 0.45);
+        float hot = pow(clamp(hy, 0.0, 1.0), 3.0) * pow(clamp(hx, 0.0, 1.0), 0.9);
+        vec3 deep = vec3(0.40, 0.02, 0.015);
+        vec3 mid = vec3(1.0, 0.14, 0.06);
+        vec3 bright = vec3(1.0, 0.52, 0.28);
+        vec3 col = mix(deep, mid, core) + bright * hot * (0.65 + uBoost * 0.95);
+        col *= (1.12 + uBoost * 0.45);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -270,16 +276,16 @@ export function createMetazestaMaterials(renderer) {
   });
 
   const waterBead = new THREE.MeshPhysicalMaterial({
-    color: 0xf4faff,
+    color: 0xe6edf2,
     metalness: 0.0,
-    roughness: 0.01,
-    transmission: 0.96,
+    roughness: 0.05,
+    transmission: 0.92,
     ior: 1.333,
-    thickness: 0.08,
+    thickness: 0.05,
     envMap,
-    envMapIntensity: 2.2,
+    envMapIntensity: 1.1,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.75,
   });
 
   return {
@@ -296,16 +302,15 @@ export function createMetazestaMaterials(renderer) {
     waterBead,
     setWetness(wetness) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      lacquer.roughness = THREE.MathUtils.lerp(0.38, 0.25, w);
-      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.13, w);
-      lacquer.bumpScale = 0.012 + w * 0.008;
-      hatLacquer.roughness = THREE.MathUtils.lerp(0.94, 0.84, w);
-      hatLacquer.clearcoat = THREE.MathUtils.lerp(0.0, 0.12, w);
-      hatLacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.65, 0.42, w);
-      hatLacquer.bumpScale = 0.018 + w * 0.008;
-      wool.roughness = THREE.MathUtils.lerp(0.90, 0.80, w);
-      wool.clearcoat = THREE.MathUtils.lerp(0.02, 0.10, w);
-      wool.sheen = THREE.MathUtils.lerp(0.45, 0.58, w);
+      lacquer.roughness = THREE.MathUtils.lerp(0.38, 0.28, w);
+      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.26, 0.18, w);
+      lacquer.bumpScale = 0.003 + w * 0.005;
+      hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.88, w);
+      hatLacquer.clearcoat = 0.0;
+      hatLacquer.bumpScale = 0.020 + w * 0.006;
+      wool.roughness = THREE.MathUtils.lerp(0.94, 0.86, w);
+      wool.clearcoat = 0.0;
+      wool.sheen = THREE.MathUtils.lerp(0.30, 0.40, w);
     },
     dispose() {
       pmrem.dispose();

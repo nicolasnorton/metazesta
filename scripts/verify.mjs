@@ -125,6 +125,10 @@ try {
     await sleep(500);
     await cdp.screenshot('shot_full_figure_3q');
 
+    await cdp.send('Runtime.evaluate', { expression: `document.querySelector('.framing').click()` });
+    await sleep(1400);
+    await cdp.screenshot('shot_portrait_3q');
+
     console.log('ryujin.glb HTTP status:', cdp.glbStatus);
     console.log('Console errors:', JSON.stringify(cdp.consoleErrors));
     console.log('Failed requests:', JSON.stringify(cdp.failedRequests));

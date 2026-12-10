@@ -49,21 +49,21 @@ export function createAutomaton(THREE_NS, materials) {
   const figureGroup = new THREE.Group();
   root.add(figureGroup);
 
-  // Fallback anchors matching ~9-head heroic scale before async GLB load completes
+  // Fallback anchors matching compact neck & un-occluded visor before async GLB load completes
   let headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.148, 0);
+  headPivot.position.set(0, 0.108, 0);
   figureGroup.add(headPivot);
 
   let leftEye = new THREE.Object3D();
-  leftEye.position.set(-0.0263, 0.0219, 0.1090);
+  leftEye.position.set(-0.0290, 0.0222, 0.1112);
   headPivot.add(leftEye);
 
   let rightEye = new THREE.Object3D();
-  rightEye.position.set(0.0263, 0.0219, 0.1090);
+  rightEye.position.set(0.0290, 0.0222, 0.1112);
   headPivot.add(rightEye);
 
-  const visorLight = new THREE.PointLight(0xff2b1e, 0.04, 0.16, 2);
-  visorLight.position.set(0, 0.022, 0.140);
+  const visorLight = new THREE.PointLight(0xff2b1e, 0.014, 0.055, 2);
+  visorLight.position.set(0, 0.021, 0.118);
   headPivot.add(visorLight);
 
   // Hologram scene group & shader (1.0x natural scale inside 512x512 target with generous black margin)
@@ -72,18 +72,18 @@ export function createAutomaton(THREE_NS, materials) {
   hologramHead.scale.setScalar(1.0);
   hologramHead.position.set(0, -0.015, 0);
 
-  // Micro rain droplets hugging the matte felt brim edge of the cowboy hat
+  // Delicate irregular rain droplets tucked under the cowboy hat rim edge
   const hatDrips = new THREE.Group();
-  const dripGeo = new THREE.SphereGeometry(0.0020, 8, 8);
+  const dripGeo = new THREE.SphereGeometry(0.0008, 6, 6);
   const dripData = [];
-  for (let i = 0; i < 34; i++) {
-    const t = i / 33;
-    const angle = THREE.MathUtils.lerp(0.18, Math.PI - 0.18, t);
+  for (let i = 0; i < 10; i++) {
+    const t = ((i * 0.37) % 1);
+    const angle = THREE.MathUtils.lerp(0.28, Math.PI - 0.28, t);
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const x = cosA * 0.241;
-    const z = sinA * 0.279;
-    const baseY = 0.048 * cosA * cosA - 0.008 * Math.pow(Math.max(0, sinA), 1.6) - 0.007;
+    const x = cosA * 0.196;
+    const z = sinA * 0.230;
+    const baseY = 0.044 * cosA * cosA - 0.004 * Math.pow(Math.max(0, sinA), 1.6) - 0.001;
     const bead = new THREE.Mesh(dripGeo, materials.waterBead);
     const scale = 0.62 + ((i * 37) % 11) / 24;
     bead.scale.set(scale, scale * 1.35, scale);
@@ -148,7 +148,7 @@ export function createAutomaton(THREE_NS, materials) {
   let loaded = false;
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=6', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=10', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -222,7 +222,7 @@ export function createAutomaton(THREE_NS, materials) {
     },
     setVisorBoost(boost) {
       const b = THREE.MathUtils.clamp(boost, 0, 1);
-      visorLight.intensity = 0.04 + b * 0.28;
+      visorLight.intensity = 0.018 + b * 0.09;
       if (materials.visorEmissive.uniforms?.uBoost) {
         materials.visorEmissive.uniforms.uBoost.value = b;
       }
