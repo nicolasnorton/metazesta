@@ -28,7 +28,7 @@ const PLATE_ORDER = ['057', '064', '078'];
 const WEATHER_ICONS = {
   rain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 15h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 6.1 3.8 3.8 0 0 0 6.5 15z"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3"/></svg>`,
   snow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18"/></svg>`,
-  autumn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4C11 4 5 10 5 18c0 1 1 1 2 1 8 0 14-6 14-14 0-.6-.4-1-1-1z"/><path d="M5 19l8-8"/></svg>`,
+  sandstorm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5"/><path d="M2 12h16a2.5 2.5 0 1 1-2.5 2.5"/><path d="M4 16h9"/><circle cx="19.5" cy="7.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="18.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="20.5" cy="15.5" r="0.8" fill="currentColor" stroke="none"/></svg>`,
   clear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 9h12a2.5 2.5 0 1 0-2.5-2.5M3 13h16a2.5 2.5 0 1 1-2.5 2.5M5 17h9"/></svg>`,
 };
 

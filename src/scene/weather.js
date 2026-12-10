@@ -79,13 +79,13 @@ export const LIGHTING_PRESETS = {
 export const WEATHER_PRESETS = {
   rain: { label: 'Rain', mix: new THREE.Vector4(1, 0, 0, 0), wind: 0.25 },
   snow: { label: 'Snow', mix: new THREE.Vector4(0, 1, 0, 0), wind: 0.62 },
-  autumn: { label: 'Autumn', mix: new THREE.Vector4(0, 0, 1, 0), wind: 0.85 },
+  sandstorm: { label: 'Sandstorm', mix: new THREE.Vector4(0, 0, 1, 0), wind: 1.35 },
   clear: { label: 'Clear', mix: new THREE.Vector4(0, 0, 0, 1), wind: 0.12 },
 };
 
 /**
  * Creates the dynamic sky backdrop, studio lighting rig, falling rain streaks,
- * depth-occluded snow (via render-depth-snow skill), and tumbling autumn maple leaves.
+ * depth-occluded snow (via render-depth-snow skill), and windblown alkali sandstorm.
  */
 export function createWeatherAndSky(scene) {
   // --- Fullscreen Atmospheric Sky Dome ---
@@ -97,6 +97,7 @@ export function createWeatherAndSky(scene) {
     uTime: { value: 0 },
     uFullFigure: { value: 0 },
     uSnow: { value: 0 },
+    uSand: { value: 0 },
     uNight: { value: 0 },
   };
   const skyPlane = new THREE.Mesh(
@@ -115,7 +116,7 @@ export function createWeatherAndSky(scene) {
       fragmentShader: `
         uniform vec3 uZenith, uHorizon, uSunColor;
         uniform vec2 uSunPos;
-        uniform float uTime, uFullFigure, uSnow, uNight;
+        uniform float uTime, uFullFigure, uSnow, uSand, uNight;
         varying vec2 vUv;
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -144,18 +145,23 @@ export function createWeatherAndSky(scene) {
           float h = smoothstep(0.05, 0.95, vUv.y);
           vec3 zen = mix(uZenith, vec3(0.66, 0.72, 0.78), uSnow * (1.0 - uNight) * 0.55);
           vec3 hor = mix(uHorizon, vec3(0.75, 0.80, 0.85), uSnow * (1.0 - uNight) * 0.55);
+          vec3 sandZen = mix(vec3(0.64, 0.52, 0.40), vec3(0.16, 0.13, 0.11), uNight);
+          vec3 sandHor = mix(vec3(0.78, 0.66, 0.51), vec3(0.24, 0.19, 0.15), uNight);
+          zen = mix(zen, sandZen, uSand * 0.74);
+          hor = mix(hor, sandHor, uSand * 0.78);
           vec3 col = mix(hor, zen, pow(h, 0.85));
-          // 4-octave FBM drifting cloud & storm-mist banks
-          float bankA = fbm(vec2(vUv.x * 2.2 + uTime * 0.014, vUv.y * 1.9 + uTime * 0.004));
-          float bankB = fbm(vec2(vUv.x * 4.4 - uTime * 0.020, vUv.y * 3.6 - uTime * 0.006));
-          col += (bankA * 0.62 + bankB * 0.38 - 0.5) * 0.095;
-          // Broad atmospheric sun/moon bloom
+          // 4-octave FBM drifting cloud & storm-mist / blowing alkali dust banks
+          float drift = uTime * (0.014 + 0.048 * uSand);
+          float bankA = fbm(vec2(vUv.x * (2.2 + uSand * 0.8) + drift, vUv.y * 1.9 + uTime * 0.004));
+          float bankB = fbm(vec2(vUv.x * 4.4 - uTime * 0.020 + drift * 0.6, vUv.y * 3.6 - uTime * 0.006));
+          col += (bankA * 0.62 + bankB * 0.38 - 0.5) * (0.095 + 0.065 * uSand);
+          // Broad atmospheric sun/moon bloom (diffused slightly in dense sandstorm)
           float d = length((vUv - uSunPos) * vec2(1.4, 1.0));
-          col += uSunColor * exp(-d * 3.2) * (0.36 - 0.14 * uSnow);
+          col += uSunColor * exp(-d * 3.2) * max(0.08, 0.36 - 0.14 * uSnow - 0.12 * uSand);
           // Luminous low horizon mist clearing fade in Full Figure mode
           float floorMist = (1.0 - smoothstep(0.0, 0.32, vUv.y)) * uFullFigure;
           vec3 mistTone = mix(hor + vec3(0.11, 0.13, 0.15), hor * 1.25 + vec3(0.02, 0.03, 0.05), uNight);
-          col = mix(col, mistTone, floorMist * 0.72);
+          col = mix(col, mistTone, floorMist * (0.72 + 0.14 * uSand));
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -339,6 +345,7 @@ export function createWeatherAndSky(scene) {
     uTime: { value: 0 },
     uFullFigure: { value: 0 },
     uNight: { value: 0 },
+    uSand: { value: 0 },
     uHorizon: { value: LIGHTING_PRESETS.afternoon.horizon.clone() },
   };
   const groundMistMat = new THREE.ShaderMaterial({
@@ -353,7 +360,7 @@ export function createWeatherAndSky(scene) {
       }
     `,
     fragmentShader: `
-      uniform float uTime, uFullFigure, uNight;
+      uniform float uTime, uFullFigure, uNight, uSand;
       uniform vec3 uHorizon;
       varying vec2 vUv;
       float hash(vec2 p) {
@@ -372,11 +379,14 @@ export function createWeatherAndSky(scene) {
         if (uFullFigure < 0.01) discard;
         float horizFade = smoothstep(0.0, 0.25, vUv.x) * (1.0 - smoothstep(0.75, 1.0, vUv.x));
         float vertProfile = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.24, 1.0, vUv.y));
-        float w1 = noise(vec2(vUv.x * 5.2 - uTime * 0.06, vUv.y * 3.0));
-        float w2 = noise(vec2(vUv.x * 10.5 + uTime * 0.04, vUv.y * 5.8));
+        float flow = uTime * (0.06 + 0.34 * uSand);
+        float w1 = noise(vec2(vUv.x * 5.2 + flow, vUv.y * 3.0));
+        float w2 = noise(vec2(vUv.x * 10.5 + flow * 1.4, vUv.y * 5.8));
         float wisp = w1 * 0.65 + w2 * 0.35;
-        vec3 col = mix(uHorizon + vec3(0.11, 0.13, 0.15), uHorizon * 1.35 + vec3(0.03, 0.05, 0.08), uNight);
-        float alpha = horizFade * vertProfile * (0.45 + 0.55 * wisp) * uFullFigure * 0.52;
+        vec3 baseCol = mix(uHorizon + vec3(0.11, 0.13, 0.15), uHorizon * 1.35 + vec3(0.03, 0.05, 0.08), uNight);
+        vec3 sandCol = mix(vec3(0.78, 0.64, 0.46), vec3(0.32, 0.25, 0.19), uNight);
+        vec3 col = mix(baseCol, sandCol, uSand);
+        float alpha = horizFade * vertProfile * (0.45 + 0.55 * wisp) * uFullFigure * (0.52 + 0.22 * uSand);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -395,94 +405,91 @@ export function createWeatherAndSky(scene) {
   const snowCtrl = addSnow(THREE, scene, 57);
   snowCtrl.snow.material.depthTest = true;
 
-  // --- Autumn Falling Maple Leaves ---
-  const leafCount = 68;
-  const leafGeo = new THREE.InstancedBufferGeometry();
-  leafGeo.setAttribute(
+  // --- Windblown Alkali Sandstorm Particles & Grit Streaks ---
+  const sandCount = 1100;
+  const sandGeo = new THREE.InstancedBufferGeometry();
+  sandGeo.setAttribute(
     'position',
     new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)
   );
-  leafGeo.setIndex([0, 1, 2, 0, 2, 3]);
-  const leafSeeds = new Float32Array(leafCount * 4);
-  for (let i = 0; i < leafSeeds.length; i += 4) {
-    leafSeeds[i] = rand();
-    leafSeeds[i + 1] = rand();
-    leafSeeds[i + 2] = rand();
-    leafSeeds[i + 3] = 0.5 + rand() * 0.9;
+  sandGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const sandSeeds = new Float32Array(sandCount * 4);
+  for (let i = 0; i < sandSeeds.length; i += 4) {
+    sandSeeds[i] = rand();
+    sandSeeds[i + 1] = rand();
+    sandSeeds[i + 2] = rand();
+    sandSeeds[i + 3] = rand();
   }
-  leafGeo.setAttribute('seed', new THREE.InstancedBufferAttribute(leafSeeds, 4));
+  sandGeo.setAttribute('seed', new THREE.InstancedBufferAttribute(sandSeeds, 4));
 
-  const leafUniforms = {
+  const sandUniforms = {
     uTime: { value: 0 },
     uAmount: { value: 0 },
-    uWind: { value: 0.85 },
+    uWind: { value: 1.35 },
+    uNight: { value: 0 },
     uFullFigure: { value: 0 },
   };
-  const leafMesh = new THREE.Mesh(
-    leafGeo,
+  const sandMesh = new THREE.Mesh(
+    sandGeo,
     new THREE.ShaderMaterial({
-      uniforms: leafUniforms,
+      uniforms: sandUniforms,
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
       vertexShader: `
         uniform float uTime, uWind, uFullFigure;
         attribute vec4 seed;
         varying vec2 vUv;
         varying float vDepth;
         varying float vSeed;
+        varying float vStreak;
         void main() {
           vUv = position.xy + 0.5;
           vDepth = seed.z;
           vSeed = seed.w;
-          float speed = 0.08 + seed.w * 0.075;
-          float t = uTime * speed + seed.y;
-          float spanX = mix(0.95, 4.6, uFullFigure);
-          float spanY = mix(0.75, 3.6, uFullFigure);
+          float speed = 0.65 + seed.w * 1.15;
+          float spanX = mix(1.05, 4.4, uFullFigure);
+          float spanY = mix(0.75, 3.0, uFullFigure);
           float camY = mix(0.16, -0.62, uFullFigure);
-          float y = (fract(1.0 - t) * 2.0 - 1.0) * spanY + camY;
-          float x = (fract(seed.x + uTime * (0.04 + 0.05 * uWind) * seed.w + 0.08 * sin(uTime * 1.4 + seed.x * 12.0)) * 2.0 - 1.0) * spanX;
-          float z = mix(-1.4, 0.92, seed.z) + uFullFigure * 2.2;
-          float spin = uTime * (1.2 + seed.w * 1.8) + seed.x * 14.0;
-          float tumble = uTime * (1.7 + seed.z * 1.5) + seed.y * 9.0;
-          float size = mix(0.014, 0.036, seed.z) * (0.85 + 0.3 * seed.w) * (1.0 + uFullFigure * 1.45);
-          vec3 local = vec3(position.x * size, position.y * size, 0.0);
-          // 3D tumble + spin
-          float ct = cos(tumble), st = sin(tumble);
-          local.yz = vec2(local.y * ct, local.y * st);
-          float cs = cos(spin), ss = sin(spin);
-          local.xy = vec2(local.x * cs - local.y * ss, local.x * ss + local.y * cs);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(x, y, z) + local, 1.0);
+          float x = (fract(seed.x - uTime * speed * (0.48 + 0.36 * uWind)) * 2.0 - 1.0) * spanX;
+          float yBase = seed.y - uTime * (0.045 + 0.055 * seed.w) + 0.035 * sin(uTime * 2.4 + seed.x * 16.0);
+          float y = (fract(yBase) * 2.0 - 1.0) * spanY + camY;
+          float z = mix(-2.2, 0.65, seed.z) + uFullFigure * 2.6;
+          float isStreak = step(0.45, seed.w);
+          vStreak = isStreak;
+          float len = mix(0.0022, 0.028, isStreak) * (0.65 + 0.70 * seed.z) * (1.0 + uFullFigure * 1.4);
+          float thick = mix(0.0018, 0.0038, seed.z) * (1.0 + uFullFigure * 1.35);
+          vec2 local = vec2(position.x * len, position.y * thick);
+          float tilt = -0.24 - 0.04 * (seed.x - 0.5);
+          float c = cos(tilt), sn = sin(tilt);
+          vec2 rot = vec2(local.x * c - local.y * sn, local.x * sn + local.y * c);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(x + rot.x, y + rot.y, z), 1.0);
         }
       `,
       fragmentShader: `
-        uniform float uAmount;
+        uniform float uAmount, uNight;
         varying vec2 vUv;
         varying float vDepth;
         varying float vSeed;
+        varying float vStreak;
         void main() {
-          if (uAmount < 0.01) discard;
+          if (uAmount < 0.005) discard;
           vec2 p = vUv * 2.0 - 1.0;
-          // Stylized 5-lobe Japanese maple leaf SDF
-          float r = length(p);
-          float a = atan(p.x, p.y);
-          float lobe = 0.45 + 0.32 * cos(a * 5.0) + 0.12 * cos(a * 10.0);
-          float stem = step(abs(p.x), 0.05) * step(p.y, -0.25) * step(-0.92, p.y);
-          float edgeSoft = mix(0.18, 0.04, smoothstep(0.25, 0.85, vDepth));
-          float leaf = max(1.0 - smoothstep(lobe - edgeSoft, lobe + edgeSoft, r), stem);
-          vec3 redA = vec3(0.78, 0.18, 0.09);
-          vec3 redB = vec3(0.92, 0.42, 0.13);
-          vec3 col = mix(redA, redB, fract(vSeed * 3.7));
-          float alpha = leaf * uAmount * mix(0.45, 0.92, vDepth);
-          if (alpha < 0.02) discard;
+          float r = mix(length(p), max(abs(p.x), abs(p.y) * 1.8), vStreak * 0.55);
+          float mask = 1.0 - smoothstep(mix(0.35, 0.25, vStreak), 1.0, r);
+          float edgeSoft = mix(0.65, 1.0, smoothstep(0.15, 0.85, vDepth));
+          vec3 dayCol = mix(vec3(0.84, 0.69, 0.49), vec3(0.95, 0.82, 0.61), fract(vSeed * 4.3));
+          vec3 nightCol = mix(vec3(0.42, 0.34, 0.25), vec3(0.56, 0.46, 0.35), fract(vSeed * 4.3));
+          vec3 col = mix(dayCol, nightCol, uNight);
+          float alpha = mask * edgeSoft * uAmount * mix(0.34, 0.72, vDepth);
+          if (alpha < 0.015) discard;
           gl_FragColor = vec4(col, alpha);
         }
       `,
     })
   );
-  leafMesh.frustumCulled = false;
-  leafMesh.renderOrder = 7;
-  scene.add(leafMesh);
+  sandMesh.frustumCulled = false;
+  sandMesh.renderOrder = 7;
+  scene.add(sandMesh);
 
   // State targets & live interpolated values
   const seasonMix = new THREE.Vector4(1, 0, 0, 0);
@@ -513,6 +520,7 @@ export function createWeatherAndSky(scene) {
       skyUniforms.uTime.value = elapsed;
       skyUniforms.uFullFigure.value = fullBlend;
       skyUniforms.uSnow.value = seasonMix.y;
+      skyUniforms.uSand.value = seasonMix.z;
       skyUniforms.uNight.value = lightMix.z;
       skyUniforms.uZenith.value.lerp(lp.zenith, k);
       skyUniforms.uHorizon.value.lerp(lp.horizon, k);
@@ -554,6 +562,7 @@ export function createWeatherAndSky(scene) {
       groundMistUniforms.uTime.value = elapsed;
       groundMistUniforms.uFullFigure.value = fullBlend;
       groundMistUniforms.uNight.value = lightMix.z;
+      groundMistUniforms.uSand.value = seasonMix.z;
       groundMistUniforms.uHorizon.value.copy(skyUniforms.uHorizon.value);
       const mistOn = fullBlend > 0.02;
       groundMistFront.visible = mistOn;
@@ -571,17 +580,18 @@ export function createWeatherAndSky(scene) {
       // Sync snow's internal lightMix with our interpolated lightMix
       snowCtrl.uniforms.lightMix.value.copy(lightMix);
 
-      // Update autumn leaves
-      leafUniforms.uTime.value = elapsed;
-      leafUniforms.uAmount.value = seasonMix.z;
-      leafUniforms.uWind.value = currentWind;
-      leafUniforms.uFullFigure.value = fullBlend;
-      leafMesh.visible = seasonMix.z > 0.005;
+      // Update sandstorm particles
+      sandUniforms.uTime.value = elapsed;
+      sandUniforms.uAmount.value = seasonMix.z;
+      sandUniforms.uWind.value = currentWind;
+      sandUniforms.uNight.value = lightMix.z;
+      sandUniforms.uFullFigure.value = fullBlend;
+      sandMesh.visible = seasonMix.z > 0.005;
 
       return {
         rain: seasonMix.x,
         snow: seasonMix.y,
-        autumn: seasonMix.z,
+        sandstorm: seasonMix.z,
         clear: seasonMix.w,
         wind: currentWind,
       };
@@ -595,8 +605,8 @@ export function createWeatherAndSky(scene) {
       fgDropMesh.material.dispose();
       groundMistGeo.dispose();
       groundMistMat.dispose();
-      leafGeo.dispose();
-      leafMesh.material.dispose();
+      sandGeo.dispose();
+      sandMesh.material.dispose();
       snowCtrl.dispose();
     },
   };

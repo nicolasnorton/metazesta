@@ -110,9 +110,11 @@ const POST_FRAGMENT = `
     rgb *= 1.0 - light.y * 0.55;
     rgb += vec3(0.92, 0.97, 1.0) * (light.x * 1.15 + waveRim);
 
-    // Water droplets & impact streaks in display-referred CSS pixels (rain-on-controls)
+    // Weather droplets, snowdrifts & windblown sand on glass controls
     if (reducedMotion < 0.5) {
       glassShower(uv * glassViewport, rgb);
+      glassSnow(uv * glassViewport, rgb);
+      glassSand(uv * glassViewport, rgb);
     } else if (seasonMix.x > 0.05) {
       // Static subtle wet film highlight under reduced motion
       float f, r2; vec2 rf, lt;
@@ -562,7 +564,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     const rawFocus = camera.position.distanceTo(new THREE.Vector3(0, 0.18, 0));
     const focusDist = THREE.MathUtils.clamp(rawFocus * (fullFigure ? 1.25 : 4.2), 5.0, 9.5);
     const wState = weather.update(rawDt, canvas.width, canvas.height, focusDist, reduced, framingBlend);
-    materials.setWetness(wState.rain);
+    materials.setWetness(wState.rain, wState.sandstorm);
     automaton.setVisorBoost(beamAmount);
     automaton.root.rotation.y = azimuth;
     automaton.update(

@@ -313,17 +313,18 @@ export function createMetazestaMaterials(renderer) {
     cavityDark,
     crimsonSeam,
     waterBead,
-    setWetness(wetness) {
+    setWetness(wetness, dust = 0) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      lacquer.roughness = THREE.MathUtils.lerp(0.66, 0.38, w);
-      lacquer.clearcoat = THREE.MathUtils.lerp(0.28, 0.88, w);
-      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.06, w);
+      const d = THREE.MathUtils.clamp(dust, 0, 1);
+      lacquer.roughness = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.66, 0.38, w) + d * 0.14, 0.25, 0.92);
+      lacquer.clearcoat = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.28, 0.88, w) - d * 0.14, 0.10, 0.95);
+      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.06, w) + d * 0.08;
       lacquer.bumpScale = 0.001 + w * 0.011;
       hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.84, w);
       hatLacquer.clearcoat = 0.0;
       wool.roughness = THREE.MathUtils.lerp(0.94, 0.84, w);
       wool.clearcoat = 0.0;
-      wool.sheen = THREE.MathUtils.lerp(0.24, 0.44, w);
+      wool.sheen = THREE.MathUtils.lerp(0.24, 0.44, w) - d * 0.08;
     },
     dispose() {
       pmrem.dispose();

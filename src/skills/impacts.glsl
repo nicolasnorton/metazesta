@@ -104,3 +104,170 @@ void glassShower(vec2 px,inout vec3 color){
     color=mix(color,vec3(.96,.99,1.),wet*(1.-exp(-1.52*shine.y)));
   }
 }
+
+void glassSnow(vec2 px,inout vec3 color){
+  if(seasonMix.y<.003)return;
+  float snowAmt=seasonMix.y;
+  for(int i=0;i<4;i++){
+    vec4 box=glassRects[i];vec2 p=px-box.xy;
+    if(box.w<1.||abs(p.x)>box.z+18.||p.y>box.w+64.||p.y<-box.w-48.)continue;
+    float span=box.z-box.w;
+    float top=rimHeight(p.x,span,box.w);
+    float exposed=1.-smoothstep(box.z-4.,box.z,abs(p.x));
+    float line=p.y-top;
+
+    // Pillowed snowdrift resting on the upper curved edge of each control
+    float driftH=(3.6+1.15*sin(.075*p.x+float(i)*2.3)+.65*cos(.18*p.x+1.1))*exposed;
+    float capTop=smoothstep(driftH+.9,driftH-1.1,line);
+    float capBot=smoothstep(-2.3,-0.4,line);
+    float capMask=capTop*capBot*step(abs(p.x),box.z-1.5);
+    float heightNorm=clamp((line+2.0)/max(1.,driftH+2.0),0.,1.);
+    float grain=dropSeed(floor(p.x*1.2)*17.3+floor(p.y*1.2)*39.1+float(i)*7.);
+    float glint=step(.92,dropSeed(floor(p.x*1.4)*13.1+floor(p.y*1.4)*29.3+floor(clock*1.5)));
+    vec3 snowShade=vec3(.58,.72,.86);
+    vec3 snowCrest=vec3(.98,.995,1.);
+    vec3 capCol=mix(snowShade,snowCrest,smoothstep(.12,.72,heightNorm)+.08*(grain-.5));
+    capCol+=vec3(.12,.16,.20)*glint*capMask;
+    float capAlpha=capMask*(.82+.14*heightNorm)*snowAmt;
+    color=mix(color,capCol,clamp(capAlpha,0.,1.));
+
+    // Subtle icy frost rim hugging bottom curve
+    float frostRim=exp(-pow(abs(p.y+top-.5)/1.4,2.))*exposed*.24*snowAmt;
+    color=mix(color,vec3(.88,.94,1.),frostRim);
+
+    // Multi-lane falling snowflakes landing in soft powder puffs & shedding clumps
+    float lanes=clamp(floor(box.z/18.+.5),4.,8.);
+    for(int j=0;j<8;j++){
+      if(float(j)>=lanes)break;
+      float seed=29.*float(i)+float(j)+3.;
+      float period=2.35+.95*dropSeed(seed);
+      float u=clock/period+fract(.61803*float(j)+.27*float(i)+.19*dropSeed(seed));
+      float k=seed*47.+floor(u);
+      float dt=fract(u)*period-.38;
+      float x=((float(j)+.12+.76*dropSeed(k+5.))/lanes*2.-1.)*(span+.72*box.w);
+      float y=rimHeight(x,span,box.w);
+      vec2 hit=p-vec2(x,y);
+      if(abs(hit.x)>28.)continue;
+      float size=1.15+.65*dropSeed(k+8.);
+      if(dt<0.){
+        vec2 fpos=hit-vec2(-dt*34.+2.2*sin(clock*3.+float(j)),-dt*115.);
+        float d=length(fpos)/size;
+        float flake=exp(-d*d*.75)*(1.-smoothstep(-4.,-1.,dt*12.));
+        color=mix(color,vec3(.96,.985,1.),snowAmt*min(.75,flake*.72));
+        continue;
+      }
+      if(dt<.48){
+        float t=dt/.48;
+        float fade=(1.-smoothstep(.25,1.,t))*exposed;
+        // Soft powder puff radiating on landing
+        vec2 puff=vec2(hit.x/(1.+t*2.4),line-t*6.5*(1.-t*.65));
+        float mist=exp(-dot(puff,puff)/(7.+18.*t))*fade*.46;
+        color=mix(color,vec3(.95,.98,1.),snowAmt*mist);
+        for(int n=0;n<3;n++){
+          float fn=float(n),salt=dropSeed(k+3.1*fn);
+          vec2 v=vec2((fn-1.0)*22.+10.*salt,(30.+24.*salt));
+          vec2 loc=dt*(v-vec2(8.*dt,95.*dt));
+          float sp=exp(-dot(hit-loc,hit-loc)/(1.6+salt))*fade*.65;
+          color=mix(color,vec3(.96,.985,1.),snowAmt*sp);
+        }
+      }
+      // Periodic loose snow clump slipping off outer curve
+      float age=dt/(period-.38);
+      float release=.55+.16*dropSeed(k+4.);
+      if(age>=release){
+        float s=(age-release)/max(.05,1.-release);
+        float fall=s*s;
+        float sx=x+(x>=0.?1.:-1.)*(4.*s)-5.*fall;
+        float rim=rimHeight(sx,span,box.w);
+        float sy=mix(rim,-rim,smoothstep(0.,.55,s))-28.*max(0.,s-.45)*max(0.,s-.45);
+        vec2 q=p-vec2(sx,sy);
+        float clump=exp(-dot(q,q)/(2.2*size))*(1.-smoothstep(.78,1.,s));
+        color=mix(color,vec3(.94,.97,1.),snowAmt*clump*.72);
+      }
+    }
+  }
+}
+
+void glassSand(vec2 px,inout vec3 color){
+  if(seasonMix.z<.003)return;
+  float sandAmt=seasonMix.z;
+  for(int i=0;i<4;i++){
+    vec4 box=glassRects[i];vec2 p=px-box.xy;
+    if(box.w<1.||abs(p.x)>box.z+22.||p.y>box.w+58.||p.y<-box.w-44.)continue;
+    float span=box.z-box.w;
+    float top=rimHeight(p.x,span,box.w);
+    float exposed=1.-smoothstep(box.z-4.,box.z,abs(p.x));
+    float line=p.y-top;
+
+    // Asymmetric wind-swept alkali sand ridge banked on top lip (thicker downwind left)
+    float asym=clamp(.74-.34*(p.x/max(1.,box.z)),.32,1.08);
+    float duneWave=2.9+.95*sin(.12*p.x+float(i)*1.9)+.55*cos(.27*p.x-clock*.4);
+    float ridgeH=duneWave*asym*exposed;
+    float ridgeMask=smoothstep(-2.1,-.4,line)*smoothstep(ridgeH+.8,ridgeH-.9,line)*step(abs(p.x),box.z-1.2);
+    float hNorm=clamp((line+1.9)/max(1.,ridgeH+1.9),0.,1.);
+    float grain=dropSeed(floor(p.x*1.5)*21.3+floor(p.y*1.5)*47.7+float(i)*11.);
+    float sparkle=step(.88,dropSeed(floor(p.x*1.7)*31.7+floor(p.y*1.7)*13.9));
+    vec3 sandDark=vec3(.30,.22,.14);
+    vec3 sandMid=vec3(.78,.61,.41);
+    vec3 sandCrest=vec3(.93,.80,.60);
+    vec3 ridgeCol=mix(sandDark,mix(sandMid,sandCrest,smoothstep(.2,.85,hNorm)),.35+.65*hNorm);
+    ridgeCol+=(grain-.5)*.14+vec3(.12,.10,.06)*sparkle;
+    color=mix(color,ridgeCol,clamp(ridgeMask*(.78+.18*hNorm)*sandAmt,0.,1.));
+
+    // Subtle warm silt line caught along lower rim lip
+    float siltRim=exp(-pow(abs(p.y+top-.7)/1.3,2.))*exposed*(.20+.16*grain)*sandAmt;
+    color=mix(color,sandMid,siltRim);
+
+    // High-speed diagonal blowing grit streaks & cascading dune spill
+    float lanes=clamp(floor(box.z/15.+.5),5.,9.);
+    for(int j=0;j<9;j++){
+      if(float(j)>=lanes)break;
+      float seed=37.*float(i)+float(j)+5.;
+      float period=1.18+.62*dropSeed(seed);
+      float u=clock/period+fract(.61803*float(j)+.31*float(i)+.23*dropSeed(seed));
+      float k=seed*61.+floor(u);
+      float dt=fract(u)*period-.19;
+      float x=((float(j)+.08+.84*dropSeed(k+5.))/lanes*2.-1.)*(span+.74*box.w);
+      float y=rimHeight(x,span,box.w);
+      vec2 hit=p-vec2(x,y);
+      if(abs(hit.x)>36.)continue;
+      float gcolMix=dropSeed(k+9.);
+      vec3 gCol=mix(sandMid,sandCrest,gcolMix);
+      if(dt<0.){
+        // Fast incoming windblown grit streak hitting top edge
+        vec2 q=hit-vec2(-dt*165.,-dt*62.);
+        float streak=exp(-.55*q.y*q.y)*exp(-abs(q.x+.35*q.y)/5.5);
+        color=mix(color,gCol,sandAmt*min(.75,streak*.68));
+        continue;
+      }
+      if(dt<.32){
+        float t=dt/.32;
+        float fade=(1.-smoothstep(.20,1.,t))*exposed;
+        // Dry dust puff + scattering sand grains
+        vec2 puff=vec2(hit.x+t*14.,line*1.6-t*4.);
+        float dust=exp(-dot(puff,puff)/(8.+20.*t))*fade*.32;
+        color=mix(color,sandCrest,sandAmt*dust);
+        for(int n=0;n<3;n++){
+          float fn=float(n),salt=dropSeed(k+4.1*fn);
+          vec2 v=vec2(-55.-35.*salt,28.+26.*salt);
+          vec2 loc=dt*(v-vec2(0.,160.*dt));
+          float sp=exp(-dot(hit-loc,hit-loc)/(1.2+.7*salt))*fade*.78;
+          color=mix(color,gCol,sandAmt*sp);
+        }
+      }
+      // Fine sand trickle spilling across curved shoulder & blowing off bottom rim
+      float age=dt/(period-.19);
+      float release=.44+.16*dropSeed(k+4.);
+      if(age>=release){
+        float s=(age-release)/max(.05,1.-release);
+        float spill=s*s;
+        float sx=x-14.*s-22.*spill;
+        float rim=rimHeight(sx,span,box.w);
+        float sy=mix(rim,-rim,smoothstep(0.,.42,s))-42.*spill;
+        vec2 q=p-vec2(sx,sy);
+        float speck=exp(-dot(q,q)/1.45)*(1.-smoothstep(.76,1.,s));
+        color=mix(color,gCol,sandAmt*speck*.82);
+      }
+    }
+  }
+}
