@@ -248,6 +248,12 @@ export function createAutomaton(THREE_NS, materials) {
   };
 
   let cloakMesh = null;
+  const clothUniforms = {
+    uClothTime: { value: 0 },
+    uClothWind: { value: 0.4 },
+    uClothSand: { value: 0 },
+  };
+  let cloakMat = null;
   let loaded = false;
   const idleState = { yaw: 0, pitch: 0, roll: 0, activeIdle: 0 };
 
@@ -562,6 +568,37 @@ export function createAutomaton(THREE_NS, materials) {
     const cloak = glbRoot.getObjectByName('PleatedCloak');
     if (cloak && cloak.isMesh) {
       cloakMesh = cloak;
+      cloakMat = materials.wool.clone();
+      cloakMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uClothTime = clothUniforms.uClothTime;
+        shader.uniforms.uClothWind = clothUniforms.uClothWind;
+        shader.uniforms.uClothSand = clothUniforms.uClothSand;
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uClothTime;
+            uniform float uClothWind;
+            uniform float uClothSand;`
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float cWeight = smoothstep(-0.32, -1.44, position.y);
+            float cBillow = pow(cWeight, 1.45);
+            float cHem = pow(cWeight, 2.2);
+            float windAmp = (0.35 + uClothWind * 0.85) * (1.0 + uClothSand * 0.75);
+            float spd = 2.4 + uClothSand * 2.1;
+            float wave1 = sin(position.y * 3.4 - uClothTime * spd + position.x * 2.2);
+            float wave2 = sin(position.x * 9.5 + position.y * 5.2 - uClothTime * (spd * 1.75));
+            float hemFlutter = sin(position.x * 16.0 - uClothTime * (spd * 2.6) + position.z * 6.0);
+            transformed.z -= (0.018 * windAmp * cBillow) + (wave1 * 0.024 + wave2 * 0.010) * windAmp * cBillow + hemFlutter * 0.011 * windAmp * cHem;
+            transformed.x += (-0.016 * uClothSand * cBillow) + (wave1 * 0.014 + wave2 * 0.012 + hemFlutter * 0.008) * windAmp * cBillow;
+            transformed.y += abs(wave1) * 0.008 * windAmp * cHem;`
+          );
+      };
+      cloakMat.customProgramCacheKey = () => 'ryujin-pleated-cloth-v1';
+      cloakMesh.material = cloakMat;
     }
 
     // Build articulated arm & blaster spindraw rigs
@@ -889,12 +926,13 @@ export function createAutomaton(THREE_NS, materials) {
         }
       }
 
-      // Wind sway & sandstorm gusting on pleated longcoat (<0.1ms CPU)
+      // Cloth-like GPU vertex wave + subtle wind sway on pleated longcoat
+      clothUniforms.uClothTime.value = time;
+      clothUniforms.uClothWind.value = wind;
+      clothUniforms.uClothSand.value = sandAmount;
       if (cloakMesh) {
         const gustFreq = 1.1 + sandAmount * 1.65;
-        const sandLean = -0.018 * sandAmount;
-        cloakMesh.rotation.z = sandLean + Math.sin(time * gustFreq) * 0.008 * wind * (1 + sandAmount * 0.75);
-        cloakMesh.rotation.x = Math.sin(time * (0.85 + sandAmount * 1.2)) * 0.006 * wind * (1 + sandAmount * 0.65);
+        cloakMesh.rotation.z = -0.008 * sandAmount + Math.sin(time * gustFreq) * 0.003 * wind * (1 + sandAmount * 0.5);
       }
     },
     dispose() {
@@ -911,6 +949,7 @@ export function createAutomaton(THREE_NS, materials) {
       groundShadow.geometry.dispose();
       shadowMat.dispose();
       hologramMat.dispose();
+      cloakMat?.dispose();
     },
   };
 }
