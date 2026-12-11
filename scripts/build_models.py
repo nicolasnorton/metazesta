@@ -351,7 +351,7 @@ def build_ryujin():
             oc.rotation_euler = Euler((math.radians(8), side * math.radians(-14), side * math.radians(18)))
             parts.append(oc)
 
-        # Ash-Veil-grade Metallic Brow Corner Wings, Forehead Seam & Brow Bolts (safely below cowboy brim)
+        # Subtle central forehead seam (clean satin obsidian brow with no silver temple/forehead plates)
         bm_bs = bmesh.new()
         def brow_seam_fn(u, v):
             ang = math.radians(-1.8 + u * 3.6)
@@ -362,30 +362,6 @@ def build_ryujin():
         bseam = make_obj(f"{prefix}BrowSeam", bm_bs, mat_cavity, parent=parent_obj)
         add_solidify_bevel_subsurf(bseam, thickness=0.007 * S, bevel=0.0, subsurf=0)
         parts.append(bseam)
-
-        for side, sname in [(-1, "L"), (1, "R")]:
-            bm_bw = bmesh.new()
-            def brow_wing_fn(u, v, sd=side):
-                ang = math.radians(sd * (24.0 + u * 44.0))
-                arch = 0.024 * S * math.sin(u * math.pi * 0.85)
-                z = (0.124 + u * 0.024 + v * 0.050) * S + arch * (1.0 - v * 0.4)
-                r = (0.498 + 0.012 * math.sin(u * math.pi)) * S
-                return (math.sin(ang) * r * 0.90, -math.cos(ang) * r * 1.04 - 0.012 * S, z)
-            create_lofted_grid(bm_bw, 8, 16, brow_wing_fn)
-            bwing = make_obj(f"{prefix}BrowWing_{sname}", bm_bw, mat_titanium, parent=parent_obj)
-            add_faceted_armor_modifiers(bwing, thickness=0.011 * S, bevel=0.0022 * S, split_deg=34)
-            parts.append(bwing)
-
-            bpy.ops.mesh.primitive_cylinder_add(
-                vertices=16, radius=0.0115 * S, depth=0.009 * S,
-                location=(side * 0.146 * S, -0.466 * S, 0.194 * S),
-                rotation=(math.radians(74), 0, side * math.radians(-19)),
-            )
-            bbolt = bpy.context.active_object
-            bbolt.name = f"{prefix}BrowBolt_{sname}"
-            bbolt.data.materials.append(mat_titanium)
-            bbolt.parent = parent_obj
-            parts.append(bbolt)
 
         # 3. Deep Recessed Optical Visor Channel, Machined Bezel Rails & Gull-Wing Crimson LED Slit
         bm_vc = bmesh.new()
@@ -412,21 +388,6 @@ def build_ryujin():
             bezel = make_obj(f"{prefix}VisorBezel_{bz_name}", bm_bz, mat_dark, parent=parent_obj)
             add_faceted_armor_modifiers(bezel, thickness=0.009 * S, bevel=0.0018 * S, split_deg=38)
             parts.append(bezel)
-
-        for side, sname in [(-1, "L"), (1, "R")]:
-            ang_m = math.radians(side * 44.5)
-            up_m = 0.026 * S
-            r_m = 0.492 * S
-            bpy.ops.mesh.primitive_cylinder_add(
-                vertices=16, radius=0.013 * S, depth=0.012 * S,
-                location=(math.sin(ang_m) * r_m * 0.90, -math.cos(ang_m) * r_m * 1.04, 0.098 * S + up_m),
-                rotation=(math.radians(88), 0, -ang_m),
-            )
-            mopt = bpy.context.active_object
-            mopt.name = f"{prefix}VisorMicroOptic_{sname}"
-            mopt.data.materials.append(mat_titanium)
-            mopt.parent = parent_obj
-            parts.append(mopt)
 
         bm_vs = bmesh.new()
         def slit_fn(u, v):
@@ -736,13 +697,13 @@ def build_ryujin():
                             pass
                 prev_ring = ring
             ear_obj = make_obj(f"{prefix}EarHub_{sname}", bm_ear, mat_lacquer, parent=parent_obj)
-            ear_obj.location = (side * 0.432 * S, 0.016 * S, 0.072 * S)
-            ear_obj.rotation_euler = Euler((0, side * math.radians(70), 0))
+            ear_obj.location = (side * 0.398 * S, 0.022 * S, 0.068 * S)
+            ear_obj.rotation_euler = Euler((0, side * math.radians(89), 0))
             parts.append(ear_obj)
 
             # Stepped brushed-titanium outer acoustic bezel ring
             bpy.ops.mesh.primitive_torus_add(
-                major_radius=0.132 * S, minor_radius=0.012 * S,
+                major_radius=0.132 * S, minor_radius=0.011 * S,
                 major_segments=36, minor_segments=10,
                 location=(0.0, 0.0, 0.012 * S),
             )
@@ -752,14 +713,14 @@ def build_ryujin():
             ebezel.parent = ear_obj
             parts.append(ebezel)
 
-            # Raised brushed-titanium turbine core cap
+            # Raised dark-anodized turbine core cap (flush vertical silhouette)
             bpy.ops.mesh.primitive_cylinder_add(
                 vertices=32, radius=0.088 * S, depth=0.014 * S,
                 location=(0.0, 0.0, 0.015 * S),
             )
             ecap = bpy.context.active_object
             ecap.name = f"{prefix}EarCap_{sname}"
-            ecap.data.materials.append(mat_titanium)
+            ecap.data.materials.append(mat_dark)
             ecap.parent = ear_obj
             parts.append(ecap)
 
@@ -928,18 +889,18 @@ def build_ryujin():
         if v < 0.16:
             t_sh = v / 0.16
             base_z = -0.018 - 0.130 * math.pow(t_sh, 1.10)
-            rx = 0.114 + 0.184 * math.sin(t_sh * math.pi * 0.5)
-            ry = 0.110 + 0.072 * math.sin(t_sh * math.pi * 0.5)
+            rx = 0.108 + 0.136 * math.sin(t_sh * math.pi * 0.5)
+            ry = 0.106 + 0.056 * math.sin(t_sh * math.pi * 0.5)
         elif v < 0.42:
             t_up = (v - 0.16) / 0.26
             base_z = -0.148 - 0.402 * t_up
-            rx = 0.296 - 0.106 * math.sin(t_up * math.pi * 0.5)
-            ry = 0.180 - 0.044 * math.sin(t_up * math.pi * 0.5)
+            rx = 0.242 - 0.070 * math.sin(t_up * math.pi * 0.5)
+            ry = 0.160 - 0.036 * math.sin(t_up * math.pi * 0.5)
         else:
             t_low = (v - 0.42) / 0.58
             base_z = -0.550 + (hem_z - (-0.550)) * math.pow(t_low, 0.94)
-            rx = 0.190 + 0.270 * math.pow(t_low, 0.85)
-            ry = 0.136 + 0.165 * math.pow(t_low, 0.85)
+            rx = 0.172 + 0.240 * math.pow(t_low, 0.85)
+            ry = 0.124 + 0.145 * math.pow(t_low, 0.85)
 
         fold = (
             0.55 * math.sin(u * math.pi * 10.0 + v * 0.5)
@@ -976,7 +937,7 @@ def build_ryujin():
             btn.data.materials.append(mat_dark)
             btn.parent = root
 
-    # 2. Real Tailored Coat Sleeves (tucked deep beneath oversized DusterCapelet -> broad arm -> cuff strap)
+    # 2. Real Tailored Coat Sleeves (tucked deep beneath DusterCapelet -> lean athletic arm -> cuff strap)
     for side, sname in [(-1, "L"), (1, "R")]:
         bm_slv = bmesh.new()
         def sleeve_fn(u, v, sd=side):
@@ -984,19 +945,19 @@ def build_ryujin():
             if v < 0.52:
                 t = v / 0.52
                 sh_arc = math.pow(min(1.0, t / 0.35), 0.72) if t < 0.35 else 1.0
-                cx = sd * (0.254 + 0.056 * sh_arc + 0.046 * t)
+                cx = sd * (0.214 + 0.044 * sh_arc + 0.046 * t)
                 cy = 0.002 + 0.010 * t
-                cz = -0.104 - 0.281 * math.pow(t, 0.94)
-                r_base = 0.094 * (1.0 - t) + 0.070 * t
+                cz = -0.100 - 0.285 * math.pow(t, 0.94)
+                r_base = 0.076 * (1.0 - t) + 0.058 * t
             else:
                 t = (v - 0.52) / 0.48
-                cx = sd * (0.356 + 0.020 * t)
+                cx = sd * (0.304 + 0.020 * t)
                 cy = 0.012 - 0.080 * t
                 cz = -0.385 - 0.250 * t
-                r_base = 0.070 * (1.0 - t) + 0.050 * t
-            cuff_bump = 0.0045 * math.exp(-(((v - 0.96) / 0.03) ** 2))
-            elbow_ripple = 0.0055 * math.exp(-(((v - 0.50) / 0.11) ** 2)) * math.sin(v * 64.0) * (0.4 + 0.6 * max(0.0, -math.sin(ang)))
-            long_fold = (0.0032 * math.sin(ang * 4.0 + v * 5.0) + 0.0020 * math.sin(ang * 7.0 - v * 3.5)) * math.sin(v * math.pi)
+                r_base = 0.058 * (1.0 - t) + 0.044 * t
+            cuff_bump = 0.0042 * math.exp(-(((v - 0.96) / 0.03) ** 2))
+            elbow_ripple = 0.0050 * math.exp(-(((v - 0.50) / 0.11) ** 2)) * math.sin(v * 64.0) * (0.4 + 0.6 * max(0.0, -math.sin(ang)))
+            long_fold = (0.0028 * math.sin(ang * 4.0 + v * 5.0) + 0.0018 * math.sin(ang * 7.0 - v * 3.5)) * math.sin(v * math.pi)
             rr = r_base + cuff_bump + elbow_ripple + long_fold
             return (cx + math.cos(ang) * rr * 0.98, cy + math.sin(ang) * rr * 1.03, cz)
 
@@ -1004,14 +965,14 @@ def build_ryujin():
         bmesh.ops.recalc_face_normals(bm_slv, faces=bm_slv.faces[:])
         slv_obj = make_obj(f"CoatSleeve_{sname}", bm_slv, mat_wool, parent=root)
         sol_slv = slv_obj.modifiers.new("Solidify", "SOLIDIFY")
-        sol_slv.thickness = 0.0065
+        sol_slv.thickness = 0.0062
         sol_slv.offset = -1.0
 
         # Tailored cuff strap ring & dark metal snap
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.053, minor_radius=0.0045,
+            major_radius=0.046, minor_radius=0.0042,
             major_segments=22, minor_segments=8,
-            location=(side * 0.375, -0.064, -0.618),
+            location=(side * 0.323, -0.064, -0.618),
             rotation=(math.radians(15), side * math.radians(-4), 0),
         )
         cstrap = bpy.context.active_object
@@ -1019,7 +980,7 @@ def build_ryujin():
         cstrap.data.materials.append(mat_dark)
         cstrap.parent = root
 
-    # 3. Monumental Continuous Storm Shoulder Capelet (seals neck-to-sleeve sweep with zero shoulder/collar gaps)
+    # 3. Tailored Athletic Storm Shoulder Capelet (balanced broad drape covering shoulders with zero collar gap)
     bm_cape = bmesh.new()
     def capelet_fn(u, v):
         half_gap = math.radians(34.0 + 36.0 * math.pow(v, 0.72))
@@ -1029,19 +990,19 @@ def build_ryujin():
 
         if v <= 0.44:
             t = v / 0.44
-            dome_lift = 0.018 * math.sin(t * math.pi)
-            zz = -0.004 - 0.106 * math.pow(t, 1.35) + dome_lift
-            rx = 0.088 + 0.292 * math.pow(math.sin(t * math.pi * 0.5), 0.72)
-            ry = 0.088 + 0.110 * math.pow(math.sin(t * math.pi * 0.5), 0.75)
+            dome_lift = 0.014 * math.sin(t * math.pi)
+            zz = -0.004 - 0.096 * math.pow(t, 1.35) + dome_lift
+            rx = 0.088 + 0.224 * math.pow(math.sin(t * math.pi * 0.5), 0.72)
+            ry = 0.086 + 0.082 * math.pow(math.sin(t * math.pi * 0.5), 0.75)
         else:
             t = (v - 0.44) / 0.56
-            front_sweep = 0.018 * math.exp(-((min(u, 1.0 - u) * 3.8) ** 2))
-            zz = -0.110 - 0.220 * math.pow(t, 0.92) + front_sweep * t
-            rx = 0.380 + 0.024 * t
-            ry = 0.198 + 0.012 * t
+            front_sweep = 0.016 * math.exp(-((min(u, 1.0 - u) * 3.8) ** 2))
+            zz = -0.100 - 0.195 * math.pow(t, 0.92) + front_sweep * t
+            rx = 0.312 + 0.018 * t
+            ry = 0.168 + 0.010 * t
 
-        ripple = 0.0048 * math.sin(u * math.pi * 16.0) * math.pow(v, 1.25)
-        return (math.cos(ang) * (rx + ripple), math.sin(ang) * (ry + ripple) + 0.010 * v, zz)
+        ripple = 0.0042 * math.sin(u * math.pi * 16.0) * math.pow(v, 1.25)
+        return (math.cos(ang) * (rx + ripple), math.sin(ang) * (ry + ripple) + 0.008 * v, zz)
 
     create_lofted_grid(bm_cape, 22, 84, capelet_fn, closed_u=False)
     bmesh.ops.recalc_face_normals(bm_cape, faces=bm_cape.faces[:])
@@ -1107,11 +1068,11 @@ def build_ryujin():
             bot_taper = 1.0 - 0.72 * math.pow(max(0.0, (v - 0.62) / 0.38), 1.25)
             notch = 0.014 * math.exp(-(((v - 0.24) / 0.055) ** 2))
             w = (0.058 * top_taper + 0.010 * math.sin(v * math.pi * 0.72) - notch) * bot_taper
-            x_in = side * (0.194 + 0.008 * math.sin(v * math.pi * 0.65))
-            x_out = x_in + side * w
+            x_in = side * (0.156 + 0.008 * math.sin(v * math.pi * 0.65))
+            x_out = x_in + side * w * 0.86
             xx = x_in + (x_out - x_in) * u
-            rx_surf = 0.296 - 0.104 * v
-            ry_surf = 0.184 - 0.044 * v
+            rx_surf = 0.244 - 0.072 * v
+            ry_surf = 0.160 - 0.036 * v
             y_ellipse = -ry_surf * math.sqrt(max(0.06, 1.0 - min(0.94, (xx / rx_surf) ** 2)))
             flush_tuck = 0.003 * (1.0 - u) - 0.002 * u
             return (xx, y_ellipse + flush_tuck, zz)
@@ -1121,8 +1082,8 @@ def build_ryujin():
         lap_obj = make_obj(f"DusterLapel_{sname}", bm_lap, mat_wool, parent=root)
         add_solidify_bevel_subsurf(lap_obj, thickness=0.0048, bevel=0.0013, subsurf=1)
 
-        xx_s = side * 0.220
-        y_s = -0.172 * math.sqrt(max(0.06, 1.0 - (xx_s / 0.270) ** 2)) - 0.007
+        xx_s = side * 0.180
+        y_s = -0.150 * math.sqrt(max(0.06, 1.0 - (xx_s / 0.228) ** 2)) - 0.007
         bpy.ops.mesh.primitive_cube_add(
             size=1.0,
             location=(xx_s, y_s, -0.175),
@@ -1135,8 +1096,8 @@ def build_ryujin():
         lstitch.parent = root
 
         # Subtle metallic coat lapel stud
-        xx_b = side * 0.215
-        y_b = -0.160 * math.sqrt(max(0.06, 1.0 - (xx_b / 0.250) ** 2)) - 0.007
+        xx_b = side * 0.178
+        y_b = -0.142 * math.sqrt(max(0.06, 1.0 - (xx_b / 0.214) ** 2)) - 0.007
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=12, radius=0.0042, depth=0.004,
             location=(xx_b, y_b, -0.270),
@@ -1152,35 +1113,35 @@ def build_ryujin():
     # -------------------------------------------------------------------------
     body_group = make_empty("FullFigureBody", (0, 0, 0), parent=root)
 
-    # 1A. Dark Mechanical Ribbed Inner Torso Chassis (dramatic Ash-Veil V-taper: wide chest -> slim waist)
+    # 1A. Lean Athletic Inner Torso Chassis (crisp V-taper: defined upper chest -> lean waist)
     bm_chassis = bmesh.new()
     def chassis_fn(u, v):
         ang = u * math.pi * 2.0
         z = -0.005 - v * 0.565
-        waist_cinch = 1.0 - 0.48 * math.exp(-((v - 0.88) / 0.26) ** 2)
-        chest_b = math.exp(-((v - 0.24) / 0.22) ** 2) * 0.060
-        rib_ridge = 0.004 * math.sin(v * math.pi * 22.0)
-        rx = 0.236 * waist_cinch + chest_b * 0.92 + rib_ridge
-        ry = 0.128 * waist_cinch + chest_b * 0.92 + rib_ridge
+        waist_cinch = 1.0 - 0.44 * math.exp(-((v - 0.88) / 0.26) ** 2)
+        chest_b = math.exp(-((v - 0.24) / 0.22) ** 2) * 0.046
+        rib_ridge = 0.0035 * math.sin(v * math.pi * 22.0)
+        rx = 0.194 * waist_cinch + chest_b * 0.72 + rib_ridge
+        ry = 0.110 * waist_cinch + chest_b * 0.74 + rib_ridge
         return (math.cos(ang) * rx, math.sin(ang) * ry, z)
     create_lofted_grid(bm_chassis, 36, 40, chassis_fn, closed_u=True)
     make_obj("InnerTorsoChassis", bm_chassis, mat_dark, parent=body_group)
 
-    # Signature Nested Brushed-Titanium Clavicle V-Yoke (broadened to match heroic shoulders)
+    # Signature Nested Brushed-Titanium Clavicle V-Yoke (matched to leaner shoulders)
     bm_yoke_c = bmesh.new()
     def yoke_center_fn(u, v):
         ang = math.radians(-14 + u * 28)
         zz = -0.052 - v * 0.028
-        rr = 0.100 + 0.008 * v
-        return (math.sin(ang) * rr * 1.14, -math.cos(ang) * rr, zz)
+        rr = 0.094 + 0.007 * v
+        return (math.sin(ang) * rr * 1.12, -math.cos(ang) * rr, zz)
     create_lofted_grid(bm_yoke_c, 4, 8, yoke_center_fn)
     yc_obj = make_obj("CollarYoke_Center", bm_yoke_c, mat_dark, parent=body_group)
     add_solidify_bevel_subsurf(yc_obj, thickness=0.010, bevel=0.0025, subsurf=0)
 
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.112, -0.066))
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.104, -0.066))
     ylatch = bpy.context.active_object
     ylatch.name = "YokeLatch"
-    ylatch.scale = (0.024, 0.014, 0.019)
+    ylatch.scale = (0.022, 0.013, 0.018)
     ylatch.data.materials.append(mat_titanium)
     add_solidify_bevel_subsurf(ylatch, thickness=0, bevel=0.002, subsurf=0)
     ylatch.parent = body_group
@@ -1188,23 +1149,23 @@ def build_ryujin():
     for side, sname in [(-1, "L"), (1, "R")]:
         bm_yoke = bmesh.new()
         def yoke_wing_fn(u, v, sd=side):
-            ang = math.radians(sd * (9 + u * 44))
-            z_bot = -0.076 + 0.036 * math.pow(u, 0.9)
-            z_top = z_bot + 0.025 - 0.004 * u
+            ang = math.radians(sd * (9 + u * 40))
+            z_bot = -0.076 + 0.034 * math.pow(u, 0.9)
+            z_top = z_bot + 0.024 - 0.004 * u
             zz = z_bot * (1.0 - v) + z_top * v
-            rx = 0.134 + 0.020 * u
-            ry = 0.118 + 0.008 * math.sin(u * math.pi)
+            rx = 0.122 + 0.016 * u
+            ry = 0.110 + 0.007 * math.sin(u * math.pi)
             return (math.sin(ang) * rx, -math.cos(ang) * ry, zz)
         create_lofted_grid(bm_yoke, 6, 10, yoke_wing_fn)
         yoke_obj = make_obj(f"CollarYoke_{sname}", bm_yoke, mat_titanium, parent=body_group)
         add_solidify_bevel_subsurf(yoke_obj, thickness=0.011, bevel=0.003, subsurf=0)
 
-        # Exposed diagonal brushed-titanium clavicle dampener struts bridging yoke to broad shoulders
-        p_c0 = Vector((side * 0.115, -0.092, -0.068))
-        p_c1 = Vector((side * 0.210, -0.048, -0.105))
+        # Compact diagonal brushed-titanium clavicle struts bridging yoke to shoulders
+        p_c0 = Vector((side * 0.104, -0.088, -0.068))
+        p_c1 = Vector((side * 0.184, -0.048, -0.102))
         c_vec = p_c1 - p_c0
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=12, radius=0.0065, depth=c_vec.length,
+            vertices=12, radius=0.0058, depth=c_vec.length,
             location=tuple((p_c0 + p_c1) * 0.5),
             rotation=c_vec.normalized().to_track_quat('Z', 'Y').to_euler(),
         )
@@ -1215,12 +1176,12 @@ def build_ryujin():
 
         # Twin recessed dark hex bolts per titanium collarbone wing
         for cbi, u_cb in enumerate((0.26, 0.62)):
-            ang_b = math.radians(side * (9 + u_cb * 44))
-            zz_b = -0.064 + 0.036 * math.pow(u_cb, 0.9)
-            rx_b = 0.134 + 0.020 * u_cb
-            ry_b = 0.118 + 0.008 * math.sin(u_cb * math.pi)
+            ang_b = math.radians(side * (9 + u_cb * 40))
+            zz_b = -0.064 + 0.034 * math.pow(u_cb, 0.9)
+            rx_b = 0.122 + 0.016 * u_cb
+            ry_b = 0.110 + 0.007 * math.sin(u_cb * math.pi)
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=6, radius=0.0046, depth=0.006,
+                vertices=6, radius=0.0044, depth=0.006,
                 location=(math.sin(ang_b) * rx_b, -math.cos(ang_b) * ry_b - 0.005, zz_b),
                 rotation=(math.radians(78), 0, -ang_b),
             )
@@ -1229,68 +1190,68 @@ def build_ryujin():
             cbolt.data.materials.append(mat_dark)
             cbolt.parent = body_group
 
-    # Recessed central sternum channel spine + 3-bar ribbed titanium sternum core + Dual Ballistic Chest Plastron
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.158, -0.175))
+    # Recessed central sternum channel spine + 3-bar ribbed titanium sternum core + Leaner Chest Plastron
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.142, -0.175))
     sspine = bpy.context.active_object
     sspine.name = "SternumSpine"
-    sspine.scale = (0.014, 0.018, 0.185)
+    sspine.scale = (0.013, 0.016, 0.185)
     sspine.data.materials.append(mat_dark)
     sspine.parent = body_group
 
     for sbi, sbz in enumerate((-0.118, -0.168, -0.218)):
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.154, sbz))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.138, sbz))
         sbridge = bpy.context.active_object
         sbridge.name = f"SternumBridge_{sbi}"
-        sbridge.scale = (0.034, 0.012, 0.011)
+        sbridge.scale = (0.030, 0.011, 0.010)
         sbridge.data.materials.append(mat_titanium)
         add_solidify_bevel_subsurf(sbridge, thickness=0, bevel=0.002, subsurf=0)
         sbridge.parent = body_group
 
-    # 1B. Broad High-Relief Sculpted Dual Ballistic Chest Plastron + Arched Sub-Pectoral Rib Bridge
+    # 1B. Lean Athletic Sculpted Dual Ballistic Chest Plastron + Arched Sub-Pectoral Rib Bridge
     for side, sname in [(-1, "L"), (1, "R")]:
         bm_pec = bmesh.new()
         def pec_fn(u, v):
             ang = math.radians(side * (2.2 + u * 50.0))
             t_in = min(1.0, u / 0.42)
-            top_drop = 0.028 * (1.0 - t_in * t_in * (3.0 - 2.0 * t_in))
-            outer_drop = 0.026 * max(0.0, (u - 0.65) / 0.35)
-            z_top = -0.084 - top_drop - outer_drop
-            z_bot = -0.252 - 0.036 * math.pow(u, 0.78)
+            top_drop = 0.026 * (1.0 - t_in * t_in * (3.0 - 2.0 * t_in))
+            outer_drop = 0.022 * max(0.0, (u - 0.65) / 0.35)
+            z_top = -0.086 - top_drop - outer_drop
+            z_bot = -0.254 - 0.032 * math.pow(u, 0.78)
             zz = z_top * (1.0 - v) + z_bot * v
-            pec_swell = 0.044 * math.sin(v * math.pi * 0.80) * math.sin(u * math.pi * 0.86)
-            rx = 0.258 + 0.016 * math.sin(v * math.pi * 0.7)
-            ry = 0.164 + pec_swell - 0.014 * u
+            pec_swell = 0.030 * math.sin(v * math.pi * 0.80) * math.sin(u * math.pi * 0.86)
+            rx = 0.216 + 0.012 * math.sin(v * math.pi * 0.7)
+            ry = 0.146 + pec_swell - 0.012 * u
             return (math.sin(ang) * rx, -math.cos(ang) * ry, zz)
         create_lofted_grid(bm_pec, 18, 22, pec_fn)
         pec_obj = make_obj(f"PecPlate_{sname}", bm_pec, mat_lacquer, parent=body_group)
-        add_solidify_bevel_subsurf(pec_obj, thickness=0.016, bevel=0.0046, subsurf=1)
+        add_solidify_bevel_subsurf(pec_obj, thickness=0.014, bevel=0.0042, subsurf=1)
 
         bm_rarch = bmesh.new()
         def ribarch_fn(u, v, sd=side):
             ang = math.radians(sd * (4.0 + u * 44.0))
-            z_top = -0.258 - 0.036 * math.pow(u, 0.78)
-            z_bot = z_top - 0.038 * (1.0 - 0.22 * u)
+            z_top = -0.260 - 0.032 * math.pow(u, 0.78)
+            z_bot = z_top - 0.034 * (1.0 - 0.22 * u)
             zz = z_top * (1.0 - v) + z_bot * v
-            arch_swell = 0.010 * math.sin(v * math.pi)
-            return (math.sin(ang) * 0.236, -math.cos(ang) * (0.158 + arch_swell - 0.008 * u), zz)
+            arch_swell = 0.008 * math.sin(v * math.pi)
+            return (math.sin(ang) * 0.200, -math.cos(ang) * (0.142 + arch_swell - 0.008 * u), zz)
         create_lofted_grid(bm_rarch, 6, 14, ribarch_fn)
         ra_obj = make_obj(f"RibArch_{sname}", bm_rarch, mat_lacquer, parent=body_group)
-        add_solidify_bevel_subsurf(ra_obj, thickness=0.010, bevel=0.0028, subsurf=1)
+        add_solidify_bevel_subsurf(ra_obj, thickness=0.009, bevel=0.0025, subsurf=1)
 
         bm_subpec = bmesh.new()
         def subpec_fn(u, v, sd=side):
             ang = math.radians(sd * (5.0 + u * 40.0))
-            zb = -0.256 - 0.036 * math.pow(u, 0.78) - 0.006
-            zt = zb + 0.010
+            zb = -0.258 - 0.032 * math.pow(u, 0.78) - 0.005
+            zt = zb + 0.009
             zz = zb * (1.0 - v) + zt * v
-            return (math.sin(ang) * 0.244, -math.cos(ang) * (0.166 - 0.008 * u), zz)
+            return (math.sin(ang) * 0.206, -math.cos(ang) * (0.148 - 0.008 * u), zz)
         create_lofted_grid(bm_subpec, 4, 14, subpec_fn)
         sp_obj = make_obj(f"SubPecTrim_{sname}", bm_subpec, mat_titanium, parent=body_group)
-        add_solidify_bevel_subsurf(sp_obj, thickness=0.006, bevel=0.0016, subsurf=0)
+        add_solidify_bevel_subsurf(sp_obj, thickness=0.0055, bevel=0.0015, subsurf=0)
 
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=12, radius=0.0046, depth=0.008,
-            location=(side * 0.084, -0.178, -0.098),
+            vertices=12, radius=0.0044, depth=0.008,
+            location=(side * 0.070, -0.156, -0.098),
             rotation=(math.radians(82), 0, side * math.radians(-14)),
         )
         priv = bpy.context.active_object
@@ -1299,8 +1260,8 @@ def build_ryujin():
         priv.parent = body_group
 
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=12, radius=0.0048, depth=0.008,
-            location=(side * 0.160, -0.154, -0.132),
+            vertices=12, radius=0.0046, depth=0.008,
+            location=(side * 0.134, -0.138, -0.132),
             rotation=(math.radians(82), 0, side * math.radians(-30)),
         )
         ppin = bpy.context.active_object
@@ -1309,16 +1270,16 @@ def build_ryujin():
         ppin.parent = body_group
 
     # Central abdominal vertical channel divider
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.146, -0.418))
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.132, -0.418))
     abspine = bpy.context.active_object
     abspine.name = "AbSpine"
-    abspine.scale = (0.011, 0.014, 0.250)
+    abspine.scale = (0.010, 0.013, 0.250)
     abspine.data.materials.append(mat_dark)
     abspine.parent = body_group
 
-    # 1C. Dramatic V-Tapering 6-Pack Abdominal Plates, Tendon Dividers & Sculpted Oblique Flanks
-    ab_row_widths = (0.182, 0.148, 0.114)
-    ab_row_fwds = (0.156, 0.144, 0.130)
+    # 1C. Lean V-Tapering 6-Pack Abdominal Plates, Tendon Dividers & Sculpted Oblique Flanks
+    ab_row_widths = (0.156, 0.130, 0.104)
+    ab_row_fwds = (0.140, 0.130, 0.118)
     for row_i in range(3):
         z_top = -0.292 - row_i * 0.082
         z_bot = z_top - 0.072
@@ -1330,17 +1291,17 @@ def build_ryujin():
                 ang = math.radians(side * (2.4 + u * 29.0))
                 chevron_dip = -0.018 * (1.0 - u)
                 zz = z_top * (1.0 - v) + z_bot * v + chevron_dip
-                ab_swell = 0.022 * math.sin(u * math.pi) * math.sin(v * math.pi)
-                facet_fwd = 0.006 * (1.0 - u) + ab_swell
+                ab_swell = 0.016 * math.sin(u * math.pi) * math.sin(v * math.pi)
+                facet_fwd = 0.005 * (1.0 - u) + ab_swell
                 return (math.sin(ang) * rw, -math.cos(ang) * (rf + facet_fwd), zz)
             create_lofted_grid(bm_ab, 10, 12, ab_fn)
             ab_obj = make_obj(f"AbPlate_{row_i}_{sname}", bm_ab, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(ab_obj, thickness=0.012, bevel=0.0038, subsurf=1)
+            add_solidify_bevel_subsurf(ab_obj, thickness=0.011, bevel=0.0036, subsurf=1)
 
             ang_riv = math.radians(side * 25.0)
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=10, radius=0.0036, depth=0.008,
-                location=(math.sin(ang_riv) * row_w, -math.cos(ang_riv) * (r_fwd + 0.008), z_top - 0.040),
+                vertices=10, radius=0.0034, depth=0.008,
+                location=(math.sin(ang_riv) * row_w, -math.cos(ang_riv) * (r_fwd + 0.007), z_top - 0.040),
                 rotation=(math.radians(90), 0, -ang_riv),
             )
             abriv = bpy.context.active_object
@@ -1356,10 +1317,10 @@ def build_ryujin():
                 return (math.sin(ang) * rw * 0.96, -math.cos(ang) * (rf - 0.004), zz)
             create_lofted_grid(bm_ten, 4, 14, tendon_fn)
             ten_obj = make_obj(f"AbTendon_{row_i}", bm_ten, mat_dark, parent=body_group)
-            add_solidify_bevel_subsurf(ten_obj, thickness=0.008, bevel=0.0018, subsurf=0)
+            add_solidify_bevel_subsurf(ten_obj, thickness=0.007, bevel=0.0016, subsurf=0)
 
-    serratus_rx_tiers = (0.228, 0.184, 0.144)
-    serratus_ry_tiers = (0.148, 0.124, 0.102)
+    serratus_rx_tiers = (0.192, 0.158, 0.128)
+    serratus_ry_tiers = (0.132, 0.112, 0.094)
     for side, sname in [(-1, "L"), (1, "R")]:
         for si in range(3):
             bm_rib = bmesh.new()
@@ -1373,16 +1334,16 @@ def build_ryujin():
                 zz = zr - 0.032 * u - v * 0.062
                 rx_v = r0x * (1.0 - v * 0.72) + r1x * (v * 0.72)
                 ry_v = r0y * (1.0 - v * 0.72) + r1y * (v * 0.72)
-                swell = 0.008 * math.sin(v * math.pi)
+                swell = 0.007 * math.sin(v * math.pi)
                 return (math.sin(ang) * (rx_v + swell), -math.cos(ang) * (ry_v + swell * 0.6), zz)
             create_lofted_grid(bm_rib, 6, 10, serratus_fn)
             rib_obj = make_obj(f"SerratusPlate_{si}_{sname}", bm_rib, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(rib_obj, thickness=0.011, bevel=0.003, subsurf=1)
+            add_solidify_bevel_subsurf(rib_obj, thickness=0.010, bevel=0.0028, subsurf=1)
 
             px_s, py_s, pz_s = serratus_fn(0.24, 0.48)
             ang_sr = math.atan2(px_s, -py_s)
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=8, radius=0.0034, depth=0.007,
+                vertices=8, radius=0.0032, depth=0.007,
                 location=(px_s * 1.02, py_s * 1.02, pz_s),
                 rotation=(math.radians(90), 0, -ang_sr),
             )
@@ -1392,42 +1353,42 @@ def build_ryujin():
             sriv.parent = body_group
 
     # 2. Cinched Gunslinger Gunbelt, Open Framed Buckle, Dual Drop-Leg Holsters & 2 DL-44 Blasters
-    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.140, depth=0.054, location=(0, 0.0, -0.556))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.128, depth=0.052, location=(0, 0.0, -0.548))
     belt = bpy.context.active_object
     belt.name = "WaistBelt"
-    belt.scale = (1.00, 0.68, 1.0)
+    belt.scale = (1.02, 0.70, 1.0)
     belt.data.materials.append(mat_dark)
     for p in belt.data.polygons:
         p.use_smooth = True
     belt.parent = body_group
 
-    for wz_i, wz in enumerate((-0.530, -0.582)):
+    for wz_i, wz in enumerate((-0.523, -0.573)):
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.141, minor_radius=0.0038,
+            major_radius=0.129, minor_radius=0.0036,
             major_segments=36, minor_segments=8,
             location=(0, 0.0, wz),
         )
         bwelt = bpy.context.active_object
         bwelt.name = f"BeltWelt_{wz_i}"
-        bwelt.scale = (1.00, 0.68, 1.0)
+        bwelt.scale = (1.02, 0.70, 1.0)
         bwelt.data.materials.append(mat_cavity)
         bwelt.parent = body_group
 
-    # Open 4-Bar Chamfered Brushed-Titanium Belt Buckle + Center Prong & Strap Keeper
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.097, -0.556))
+    # Open 4-Bar Chamfered Brushed-Titanium Belt Buckle + Center Prong & Strap Keeper (proud & unobstructed)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.098, -0.548))
     bback = bpy.context.active_object
     bback.name = "BeltBuckleBack"
-    bback.scale = (0.072, 0.010, 0.048)
+    bback.scale = (0.068, 0.010, 0.048)
     bback.data.materials.append(mat_lacquer)
     bback.parent = body_group
 
     for bname, bloc, bscale in [
-        ("BeltBuckleTop", (0.0, -0.104, -0.531), (0.082, 0.012, 0.009)),
-        ("BeltBuckleBot", (0.0, -0.104, -0.581), (0.082, 0.012, 0.009)),
-        ("BeltBuckle_L", (-0.036, -0.104, -0.556), (0.009, 0.012, 0.058)),
-        ("BeltBuckle_R", (0.036, -0.104, -0.556), (0.009, 0.012, 0.058)),
-        ("BeltBuckleProng", (-0.008, -0.106, -0.556), (0.036, 0.007, 0.009)),
-        ("BeltKeeper_L", (-0.058, -0.090, -0.556), (0.013, 0.015, 0.060)),
+        ("BeltBuckleTop", (0.0, -0.106, -0.524), (0.076, 0.012, 0.009)),
+        ("BeltBuckleBot", (0.0, -0.106, -0.572), (0.076, 0.012, 0.009)),
+        ("BeltBuckle_L", (-0.034, -0.106, -0.548), (0.009, 0.012, 0.056)),
+        ("BeltBuckle_R", (0.034, -0.106, -0.548), (0.009, 0.012, 0.056)),
+        ("BeltBuckleProng", (-0.008, -0.108, -0.548), (0.034, 0.007, 0.009)),
+        ("BeltKeeper_L", (-0.055, -0.092, -0.548), (0.012, 0.014, 0.058)),
     ]:
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=bloc)
         bpart = bpy.context.active_object
@@ -1437,14 +1398,14 @@ def build_ryujin():
         add_solidify_bevel_subsurf(bpart, thickness=0, bevel=0.0022, subsurf=0)
         bpart.parent = body_group
 
-    # Secondary low-slung angled gunbelt descending cleanly over HipBalls to holster D-rings
+    # Secondary low-slung angled gunbelt descending cleanly over complete HipPlates to holster D-rings
     bm_dbelt = bmesh.new()
     def drop_belt_fn(u, v):
         a = u * math.pi * 2.0
         hip_dip = 0.022 * (math.cos(a) ** 2)
-        zz = -0.584 - hip_dip + (v - 0.5) * 0.030
-        rx = 0.172 + 0.008 * (math.cos(a) ** 2)
-        ry = 0.112
+        zz = -0.588 - hip_dip + (v - 0.5) * 0.026
+        rx = 0.168 + 0.008 * (math.cos(a) ** 2)
+        ry = 0.106
         return (math.cos(a) * rx, math.sin(a) * ry, zz)
     create_lofted_grid(bm_dbelt, 4, 36, drop_belt_fn, closed_u=True)
     dbelt = make_obj("DropGunBelt", bm_dbelt, mat_dark, parent=body_group)
@@ -1456,8 +1417,8 @@ def build_ryujin():
         for ci in range(4):
             cang = math.radians(cside * (24 + ci * 16))
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=10, radius=0.0058, depth=0.036,
-                location=(math.sin(cang) * 0.146, -math.cos(cang) * 0.100, -0.556),
+                vertices=10, radius=0.0054, depth=0.034,
+                location=(math.sin(cang) * 0.134, -math.cos(cang) * 0.094, -0.548),
                 rotation=(math.radians(5), cside * math.radians(-4), 0),
             )
             bcell = bpy.context.active_object
@@ -1740,7 +1701,7 @@ def build_ryujin():
     make_obj("PelvisChassis", bm_pel, mat_dark, parent=body_group)
 
     for side, sname in [(-1, "L"), (1, "R")]:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.068, location=(side * 0.100, 0.0, -0.608))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.056, location=(side * 0.096, 0.0, -0.608))
         hip_ball = bpy.context.active_object
         hip_ball.name = f"HipBall_{sname}"
         hip_ball.data.materials.append(mat_dark)
@@ -1774,22 +1735,29 @@ def build_ryujin():
             tt_obj = make_obj(f"TassetTrim_{ti}", bm_tt, mat_titanium, parent=body_group)
             add_solidify_bevel_subsurf(tt_obj, thickness=0.003, bevel=0.0008, subsurf=0)
 
+    # Complete Curved Sculpted Outer Hip Plates seamlessly enclosing HipBall from WaistBelt -> Upper Thigh
+    hip_plate_specs = [
+        (-0.560, -0.656, 22.0, 114.0, 0.148, 0.194, 0.102, 0.118),
+        (-0.646, -0.742, 26.0, 108.0, 0.194, 0.200, 0.116, 0.120),
+    ]
     for side, sname in [(-1, "L"), (1, "R")]:
-        for hi in range(2):
+        for hi, (hz0, hz1, a0, a_span, rx0, rx1, ry0, ry1) in enumerate(hip_plate_specs):
             bm_hip = bmesh.new()
-            def hip_fn(u, v):
-                ang = math.radians(side * (46 + u * 68))
-                zz = -0.58 - hi * 0.072 - v * 0.066
-                rr = 0.150 + hi * 0.006 - v * 0.008
-                return (math.sin(ang) * rr * 1.04, -math.cos(ang) * rr * 0.72, zz)
-            create_lofted_grid(bm_hip, 5, 10, hip_fn)
+            def hip_fn(u, v, z0=hz0, z1=hz1, ang0=a0, aspan=a_span, r0x=rx0, r1x=rx1, r0y=ry0, r1y=ry1, sd=side):
+                ang = math.radians(sd * (ang0 + u * aspan))
+                zz = z0 + (z1 - z0) * v
+                curve = math.pow(v, 0.78)
+                rx_v = r0x + (r1x - r0x) * curve
+                ry_v = r0y + (r1y - r0y) * curve
+                return (math.sin(ang) * rx_v, -math.cos(ang) * ry_v, zz)
+            create_lofted_grid(bm_hip, 8, 14, hip_fn)
             hip_obj = make_obj(f"HipLame_{sname}_{hi}", bm_hip, mat_lacquer, parent=body_group)
             add_solidify_bevel_subsurf(hip_obj, thickness=0.008, bevel=0.0025, subsurf=1)
 
-    # 4. Monumental Broad Shoulders, 3-Tier Deltoids, Muscular Arms & Fast-Draw Hand Clearance
+    # 4. Athletic Broad Shoulders, 3-Tier Deltoids, Lean Muscular Arms & Fast-Draw Hand Clearance
     for side, sname in [(-1, "L"), (1, "R")]:
-        # Enlarged shoulder joint & 3-tier Deltoid Pauldron armor completely concealed beneath DusterCapelet
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.044, location=(side * 0.272, 0.0, -0.130))
+        # Mechanical shoulder joint & 3-tier Deltoid Pauldron armor concealed inside DusterCapelet
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.038, location=(side * 0.224, 0.0, -0.128))
         sh_ball = bpy.context.active_object
         sh_ball.name = f"ShoulderBall_{sname}"
         sh_ball.data.materials.append(mat_dark)
@@ -1798,35 +1766,35 @@ def build_ryujin():
         sh_ball.parent = body_group
 
         for li, (z_off, span, rad_x, scale_z) in enumerate([
-            (0.000, 126, 0.062, 0.084),
-            (-0.058, 118, 0.055, 0.072),
-            (-0.110, 108, 0.048, 0.058),
+            (0.000, 126, 0.048, 0.078),
+            (-0.056, 118, 0.044, 0.068),
+            (-0.106, 108, 0.038, 0.054),
         ]):
             bm_del = bmesh.new()
             def deltoid_fn(u, v):
                 ang = math.radians(side * (24 + u * span))
-                zz = -0.128 + z_off - v * scale_z
-                curve = math.sin(v * math.pi * 0.8) * 0.008
-                return (side * 0.276 + math.sin(ang) * (rad_x + curve), -math.cos(ang) * (rad_x * 0.84 + curve), zz)
+                zz = -0.126 + z_off - v * scale_z
+                curve = math.sin(v * math.pi * 0.8) * 0.007
+                return (side * 0.226 + math.sin(ang) * (rad_x + curve), -math.cos(ang) * (rad_x * 0.84 + curve), zz)
             create_lofted_grid(bm_del, 8, 12, deltoid_fn)
             del_obj = make_obj(f"Deltoid_{sname}_{li}", bm_del, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(del_obj, thickness=0.007, bevel=0.0022, subsurf=1)
+            add_solidify_bevel_subsurf(del_obj, thickness=0.006, bevel=0.0020, subsurf=1)
 
         bm_sr = bmesh.new()
         def shoulder_rail_fn(u, v):
             ang = math.radians(side * (32 + u * 112))
-            zz = -0.172 - v * 0.011
-            return (side * 0.276 + math.sin(ang) * 0.058, -math.cos(ang) * 0.048, zz)
+            zz = -0.168 - v * 0.010
+            return (side * 0.226 + math.sin(ang) * 0.047, -math.cos(ang) * 0.040, zz)
         create_lofted_grid(bm_sr, 3, 10, shoulder_rail_fn)
         sr_obj = make_obj(f"ShoulderRail_{sname}", bm_sr, mat_titanium, parent=body_group)
         add_solidify_bevel_subsurf(sr_obj, thickness=0.004, bevel=0.001, subsurf=0)
 
-        # Upper arm inner core + sculpted Bicep/Tricep shells aligned cleanly inside broadened CoatSleeve
+        # Upper arm inner core + sculpted Bicep/Tricep shells aligned cleanly inside CoatSleeve
         bm_hum = bmesh.new()
         def hum_fn(u, v):
             a = u * math.pi * 2.0
-            rr = 0.042 * (1.0 - v) + 0.036 * v
-            cx = side * (0.284 + 0.072 * v)
+            rr = 0.036 * (1.0 - v) + 0.031 * v
+            cx = side * (0.236 + 0.068 * v)
             cy = 0.003 + 0.008 * v
             cz = -0.135 * (1.0 - v) + -0.375 * v
             return (cx + math.cos(a) * rr, cy + math.sin(a) * rr, cz)
@@ -1837,19 +1805,19 @@ def build_ryujin():
             bm_arm = bmesh.new()
             def arm_shell_fn(u, v, ang0=a0, ang1=a1):
                 ang = math.radians(side * (ang0 + u * (ang1 - ang0)))
-                cx = side * (0.284 + 0.072 * v)
+                cx = side * (0.236 + 0.068 * v)
                 cy = 0.004 + 0.008 * v
                 cz = -0.150 * (1.0 - v) + -0.36 * v
-                swell = 0.009 * math.sin(v * math.pi)
-                rr = 0.046 * (1.0 - 0.16 * v) + swell
+                swell = 0.007 * math.sin(v * math.pi)
+                rr = 0.040 * (1.0 - 0.16 * v) + swell
                 return (cx + math.sin(ang) * rr, cy - math.cos(ang) * rr * 0.94, cz)
             create_lofted_grid(bm_arm, 10, 10, arm_shell_fn)
             arm_obj = make_obj(f"{sh_name}Shell_{sname}", bm_arm, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(arm_obj, thickness=0.006, bevel=0.0020, subsurf=1)
+            add_solidify_bevel_subsurf(arm_obj, thickness=0.0055, bevel=0.0018, subsurf=1)
 
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=10, radius=0.0058, depth=0.175,
-            location=(side * 0.298, -0.018, -0.258),
+            vertices=10, radius=0.0054, depth=0.175,
+            location=(side * 0.248, -0.018, -0.258),
             rotation=(math.radians(-2), side * math.radians(9), 0),
         )
         b_pis = bpy.context.active_object
@@ -1859,8 +1827,8 @@ def build_ryujin():
 
         # Exposed mechanical elbow + pin + posterior olecranon armor cap
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=18, radius=0.036, depth=0.062,
-            location=(side * 0.356, 0.012, -0.385),
+            vertices=18, radius=0.032, depth=0.056,
+            location=(side * 0.304, 0.012, -0.385),
             rotation=(0, math.pi * 0.5, 0),
         )
         elb = bpy.context.active_object
@@ -1871,8 +1839,8 @@ def build_ryujin():
         elb.parent = body_group
 
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=16, radius=0.017, depth=0.066,
-            location=(side * 0.356, 0.012, -0.385),
+            vertices=16, radius=0.015, depth=0.060,
+            location=(side * 0.304, 0.012, -0.385),
             rotation=(0, math.pi * 0.5, 0),
         )
         elb_pin = bpy.context.active_object
@@ -1884,19 +1852,19 @@ def build_ryujin():
         def egu_fn(u, v):
             ang = math.radians(135 + u * 90)
             zz = -0.355 - v * 0.060
-            rr = 0.042 + 0.006 * math.sin(v * math.pi)
-            return (side * 0.356 + math.sin(ang) * rr * 0.85, 0.012 - math.cos(ang) * rr, zz)
+            rr = 0.038 + 0.005 * math.sin(v * math.pi)
+            return (side * 0.304 + math.sin(ang) * rr * 0.85, 0.012 - math.cos(ang) * rr, zz)
         create_lofted_grid(bm_egu, 5, 8, egu_fn)
         egu_obj = make_obj(f"ElbowGuard_{sname}", bm_egu, mat_lacquer, parent=body_group)
-        add_solidify_bevel_subsurf(egu_obj, thickness=0.006, bevel=0.002, subsurf=1)
+        add_solidify_bevel_subsurf(egu_obj, thickness=0.0055, bevel=0.0018, subsurf=1)
 
-        # Swept Forearm (brachioradialis taper to wrist at side*0.376, -0.072, -0.665)
+        # Swept Forearm (brachioradialis taper to wrist at side*0.324, -0.072, -0.665)
         bm_fcore = bmesh.new()
         def fcore_fn(u, v):
             a = u * math.pi * 2.0
-            bulge = 0.005 * math.exp(-((v - 0.24) / 0.22) ** 2)
-            rr = 0.040 * (1.0 - v) + 0.025 * v + bulge
-            cx = side * (0.356 + 0.020 * v)
+            bulge = 0.004 * math.exp(-((v - 0.24) / 0.22) ** 2)
+            rr = 0.036 * (1.0 - v) + 0.023 * v + bulge
+            cx = side * (0.304 + 0.020 * v)
             cy = 0.012 - 0.084 * v
             cz = -0.395 - v * 0.270
             return (cx + math.cos(a) * rr * 0.94, cy + math.sin(a) * rr * 1.04, cz)
@@ -1907,23 +1875,23 @@ def build_ryujin():
             bm_vam = bmesh.new()
             def vam_fn(u, v, ang0=a0, ang1=a1):
                 ang = math.radians(side * (ang0 + u * (ang1 - ang0)))
-                bulge = 0.006 * math.exp(-((v - 0.24) / 0.22) ** 2)
-                cx = side * (0.356 + 0.020 * v)
+                bulge = 0.005 * math.exp(-((v - 0.24) / 0.22) ** 2)
+                cx = side * (0.304 + 0.020 * v)
                 cy = 0.012 - 0.084 * v
                 cz = -0.408 - v * 0.245
-                rr = 0.044 * (1.0 - 0.28 * v) + bulge
+                rr = 0.040 * (1.0 - 0.28 * v) + bulge
                 return (cx + math.sin(ang) * rr * 0.95, cy - math.cos(ang) * rr * 1.02, cz)
             create_lofted_grid(bm_vam, 8, 12, vam_fn)
             vam_obj = make_obj(f"Vambrace{v_name}_{sname}", bm_vam, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(vam_obj, thickness=0.006, bevel=0.002, subsurf=1)
+            add_solidify_bevel_subsurf(vam_obj, thickness=0.0055, bevel=0.0018, subsurf=1)
 
         for ri in range(3):
             tv = 0.22 + ri * 0.28
             ang_r = math.radians(side * 86)
-            rr_r = 0.052 * (1.0 - 0.28 * tv)
+            rr_r = 0.048 * (1.0 - 0.28 * tv)
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=8, radius=0.0034, depth=0.007,
-                location=(side * (0.356 + 0.020 * tv) + math.sin(ang_r) * rr_r * 0.95, 0.012 - 0.084 * tv - math.cos(ang_r) * rr_r, -0.408 - tv * 0.245),
+                vertices=8, radius=0.0032, depth=0.007,
+                location=(side * (0.304 + 0.020 * tv) + math.sin(ang_r) * rr_r * 0.95, 0.012 - 0.084 * tv - math.cos(ang_r) * rr_r, -0.408 - tv * 0.245),
                 rotation=(math.radians(90), 0, -ang_r),
             )
             friv = bpy.context.active_object
@@ -1933,9 +1901,9 @@ def build_ryujin():
 
         # Mechanical Wrist Gimbal (stepped clamp collar, cuff ring, universal joint ball, dorsal tendon rods)
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.029, minor_radius=0.0042,
+            major_radius=0.027, minor_radius=0.0040,
             major_segments=22, minor_segments=8,
-            location=(side * 0.375, -0.066, -0.648),
+            location=(side * 0.323, -0.066, -0.648),
             rotation=(math.radians(16), side * math.radians(-5), 0),
         )
         wclamp = bpy.context.active_object
@@ -1944,9 +1912,9 @@ def build_ryujin():
         wclamp.parent = body_group
 
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.026, minor_radius=0.0054,
+            major_radius=0.025, minor_radius=0.0052,
             major_segments=22, minor_segments=10,
-            location=(side * 0.376, -0.073, -0.662),
+            location=(side * 0.324, -0.073, -0.662),
             rotation=(math.radians(16), side * math.radians(-5), 0),
         )
         wcuff = bpy.context.active_object
@@ -1956,7 +1924,7 @@ def build_ryujin():
             p.use_smooth = True
         wcuff.parent = body_group
 
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.025, location=(side * 0.376, -0.075, -0.674))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.024, location=(side * 0.324, -0.075, -0.674))
         wball = bpy.context.active_object
         wball.name = f"WristBall_{sname}"
         wball.data.materials.append(mat_dark)
@@ -1966,8 +1934,8 @@ def build_ryujin():
 
         for wri, wy_off in enumerate((-0.013, 0.013)):
             bpy.ops.mesh.primitive_cylinder_add(
-                vertices=8, radius=0.0038, depth=0.062,
-                location=(side * 0.390, -0.068 + wy_off, -0.652),
+                vertices=8, radius=0.0036, depth=0.062,
+                location=(side * 0.338, -0.068 + wy_off, -0.652),
                 rotation=(math.radians(14), side * math.radians(-8), 0),
             )
             wrod = bpy.context.active_object
@@ -1976,7 +1944,7 @@ def build_ryujin():
             wrod.parent = body_group
 
         # Enlarged ~1.32x Hero-Detail Articulated 5-Finger Robotic Hand (clear of coat skirt & dual DL-44 blasters)
-        hand_grp = make_empty(f"Hand_{sname}", (side * 0.382, -0.078, -0.684), parent=body_group)
+        hand_grp = make_empty(f"Hand_{sname}", (side * 0.330, -0.078, -0.684), parent=body_group)
         hand_grp.rotation_euler = Euler((math.radians(-6), side * math.radians(-5), side * math.radians(-13)))
 
         # Contoured trapezoidal ergonomic palm chassis (flares from wrist to knuckles with beveled silhouette)

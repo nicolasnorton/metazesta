@@ -262,7 +262,7 @@ export function createAutomaton(THREE_NS, materials) {
   ];
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=22', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=24', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
