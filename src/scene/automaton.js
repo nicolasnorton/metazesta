@@ -283,8 +283,8 @@ export function createAutomaton(THREE_NS, materials) {
   // DL-44 Blaster Bolt & Muzzle Flash VFX pool
   const vfxGroup = new THREE.Group();
   root.add(vfxGroup);
-  const boltOuterGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.34, 8);
-  const boltCoreGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.31, 8);
+  const boltOuterGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.36, 8);
+  const boltCoreGeo = new THREE.CylinderGeometry(0.0030, 0.0030, 0.33, 8);
   const boltOuterMat = new THREE.MeshBasicMaterial({
     color: 0xff2b16,
     transparent: true,
@@ -299,19 +299,28 @@ export function createAutomaton(THREE_NS, materials) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const flashGeo = new THREE.SphereGeometry(0.042, 10, 10);
+  const flashCoreGeo = new THREE.SphereGeometry(0.018, 10, 10);
+  const flashSpikeGeo = new THREE.ConeGeometry(0.014, 0.095, 8);
   const flashMatL = new THREE.MeshBasicMaterial({
-    color: 0xff6b2b,
+    color: 0xff5a1f,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const flashMatR = flashMatL.clone();
-  const flashMeshL = new THREE.Mesh(flashGeo, flashMatL);
-  const flashMeshR = new THREE.Mesh(flashGeo, flashMatR);
-  flashMeshL.visible = false;
-  flashMeshR.visible = false;
+  function createFlashGroup(mat) {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(flashCoreGeo, mat);
+    const spike = new THREE.Mesh(flashSpikeGeo, mat);
+    spike.position.y = -0.045;
+    spike.rotation.x = Math.PI;
+    g.add(core, spike);
+    g.visible = false;
+    return g;
+  }
+  const flashMeshL = createFlashGroup(flashMatL);
+  const flashMeshR = createFlashGroup(flashMatR);
   vfxGroup.add(flashMeshL, flashMeshR);
 
   const muzzleLightL = new THREE.PointLight(0xff441a, 0, 2.2, 2);
@@ -356,11 +365,12 @@ export function createAutomaton(THREE_NS, materials) {
     const flashMat = side === 'L' ? flashMatL : flashMatR;
     const muzzleLight = side === 'L' ? muzzleLightL : muzzleLightR;
     flashMesh.position.copy(localPos);
-    flashMesh.scale.setScalar(1.1);
+    flashMesh.quaternion.setFromUnitVectors(UP_Y, localDir.clone().negate());
+    flashMesh.scale.setScalar(0.85);
     flashMesh.visible = true;
     flashMat.opacity = 0.95;
     muzzleLight.position.copy(localPos);
-    muzzleLight.intensity = 3.2;
+    muzzleLight.intensity = 2.8;
 
     if (side === 'L') drawState.recoilL = 1.0;
     else drawState.recoilR = 1.0;
@@ -804,18 +814,18 @@ export function createAutomaton(THREE_NS, materials) {
       drawState.recoilR *= Math.exp(-dt * 14);
       drawState.visorFlare *= Math.exp(-dt * 12);
       if (flashMeshL.visible) {
-        flashMatL.opacity = Math.max(0, flashMatL.opacity - dt * 7.5);
-        flashMeshL.scale.addScalar(dt * 5.0);
-        muzzleLightL.intensity *= Math.exp(-dt * 24);
+        flashMatL.opacity = Math.max(0, flashMatL.opacity - dt * 11.0);
+        flashMeshL.scale.addScalar(dt * 3.2);
+        muzzleLightL.intensity *= Math.exp(-dt * 26);
         if (flashMatL.opacity <= 0.01) {
           flashMeshL.visible = false;
           muzzleLightL.intensity = 0;
         }
       }
       if (flashMeshR.visible) {
-        flashMatR.opacity = Math.max(0, flashMatR.opacity - dt * 7.5);
-        flashMeshR.scale.addScalar(dt * 5.0);
-        muzzleLightR.intensity *= Math.exp(-dt * 24);
+        flashMatR.opacity = Math.max(0, flashMatR.opacity - dt * 11.0);
+        flashMeshR.scale.addScalar(dt * 3.2);
+        muzzleLightR.intensity *= Math.exp(-dt * 26);
         if (flashMatR.opacity <= 0.01) {
           flashMeshR.visible = false;
           muzzleLightR.intensity = 0;
@@ -1003,7 +1013,8 @@ export function createAutomaton(THREE_NS, materials) {
       boltCoreGeo.dispose();
       boltOuterMat.dispose();
       boltCoreMat.dispose();
-      flashGeo.dispose();
+      flashCoreGeo.dispose();
+      flashSpikeGeo.dispose();
       flashMatL.dispose();
       flashMatR.dispose();
       groundShadow.geometry.dispose();
