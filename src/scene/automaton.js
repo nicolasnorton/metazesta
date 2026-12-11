@@ -426,7 +426,7 @@ export function createAutomaton(THREE_NS, materials) {
         { t: 0.38, bodyY: -0.14, headY: 0.14, headX: 0.04, L: [0.08, -0.06, -0.10, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: true },
         { t: 1.02, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
         { t: 1.85, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
-        { t: 2.75, bodyY: -0.10, headY: 0.08, headX: 0.03, L: [0.05, -0.04, -0.08, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: true },
+        { t: 2.75, bodyY: -0.10, headY: 0.08, headX: 0.03, L: [0.05, -0.04, -0.08, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
         { t: 3.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
@@ -439,7 +439,7 @@ export function createAutomaton(THREE_NS, materials) {
         { t: 0.40, bodyY: 0.22, headY: -0.18, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.08, 0.06, -0.10, 0], dL: true, dR: false },
         { t: 1.20, bodyY: 0.16, headY: -0.12, headX: -0.03, L: [-0.46, 0.14, -1.08, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
         { t: 2.35, bodyY: 0.16, headY: -0.12, headX: -0.04, L: [-0.50, 0.10, -1.04, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
-        { t: 3.15, bodyY: 0.14, headY: -0.10, headX: 0.02, L: [0.12, 0.24, -0.26, Math.PI * 2.0], R: [0.05, 0.04, -0.08, 0], dL: true, dR: false },
+        { t: 3.15, bodyY: 0.14, headY: -0.10, headX: 0.02, L: [0.12, 0.24, -0.26, Math.PI * 2.0], R: [0.05, 0.04, -0.08, 0], dL: false, dR: false },
         { t: 3.80, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
@@ -455,7 +455,7 @@ export function createAutomaton(THREE_NS, materials) {
         { t: 0.42, bodyY: 0.00, headY: 0.00, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
         { t: 1.18, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
         { t: 2.45, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
-        { t: 3.30, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 3.30, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
         { t: 4.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
@@ -475,7 +475,7 @@ export function createAutomaton(THREE_NS, materials) {
         { t: 1.72, bodyY: 0.18, headY: -0.18, headX: -0.02, L: [-0.52, -0.16, -1.00, Math.PI * 2.0], R: [-0.32, 0.08, -1.20, Math.PI * 3.0], dL: true, dR: true },
         { t: 2.05, bodyY: -0.16, headY: 0.16, headX: -0.03, L: [-0.32, -0.10, -1.20, Math.PI * 2.0], R: [-0.54, 0.14, -0.98, Math.PI * 3.0], dL: true, dR: true },
         { t: 2.45, bodyY: 0.14, headY: -0.14, headX: -0.02, L: [-0.48, -0.12, -1.04, Math.PI * 2.0], R: [-0.34, 0.08, -1.16, Math.PI * 3.0], dL: true, dR: true },
-        { t: 3.55, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 3.55, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
         { t: 4.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
@@ -494,15 +494,15 @@ export function createAutomaton(THREE_NS, materials) {
     }
     const span = Math.max(0.0001, f1.t - f0.t);
     const u = THREE.MathUtils.clamp((elapsed - f0.t) / span, 0, 1);
-    const s = u * u * (3 - 2 * u);
+    const s = u * u * u * (u * (u * 6 - 15) + 10);
     return {
       bodyY: THREE.MathUtils.lerp(f0.bodyY, f1.bodyY, s),
       headY: THREE.MathUtils.lerp(f0.headY, f1.headY, s),
       headX: THREE.MathUtils.lerp(f0.headX, f1.headX, s),
       L: [0, 1, 2, 3].map((k) => THREE.MathUtils.lerp(f0.L[k], f1.L[k], s)),
       R: [0, 1, 2, 3].map((k) => THREE.MathUtils.lerp(f0.R[k], f1.R[k], s)),
-      dL: f0.dL || (s > 0.02 && f1.dL),
-      dR: f0.dR || (s > 0.02 && f1.dR),
+      dL: f0.dL && (f1.dL || u < 0.96) ? true : (!f0.dL && f1.dL && u > 0.04),
+      dR: f0.dR && (f1.dR || u < 0.96) ? true : (!f0.dR && f1.dR && u > 0.04),
     };
   }
 
@@ -820,7 +820,7 @@ export function createAutomaton(THREE_NS, materials) {
         if (!rig) continue;
         const p = drawPose ? drawPose[s] : ZERO_ARM;
         const recoil = s === 'L' ? drawState.recoilL : drawState.recoilR;
-        const armDamp = drawPose ? Math.min(1, dt * 18) : Math.min(1, dt * 10);
+        const armDamp = drawPose ? Math.min(1, dt * 11) : Math.min(1, dt * 8);
         const targetShX = p[0] - recoil * 0.08;
         const targetShZ = p[1];
         const targetElbX = p[2] - recoil * 0.18;
