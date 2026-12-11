@@ -249,9 +249,20 @@ export function createAutomaton(THREE_NS, materials) {
 
   let cloakMesh = null;
   let loaded = false;
+  const idleState = { yaw: 0, pitch: 0, roll: 0, activeIdle: 0 };
+
+  // Watchful autonomous sentinel waypoints [yaw, pitch, roll] cycled smoothly when idle
+  const IDLE_POSES = [
+    [0.0, 0.018, 0.0],
+    [-0.24, 0.052, 0.036],
+    [-0.14, -0.042, 0.018],
+    [0.22, 0.045, -0.040],
+    [0.12, -0.058, -0.016],
+    [-0.06, 0.030, 0.012],
+  ];
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=18', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=20', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -339,18 +350,45 @@ export function createAutomaton(THREE_NS, materials) {
       }
       materials.ocularDark.emissive?.setRGB(b * 0.9, b * 0.08, b * 0.05);
     },
-    update(dt, time, rainAmount, snowAmount, sandAmount, wind, yaw, pitch, scanTurn) {
-      // Follow mouse in every direction:
-      // +yaw (mouse right) -> +rotation.y (turn right)
-      // +pitch (mouse up) -> -rotation.x (tilt up)
+    getIdleState() {
+      return { ...idleState };
+    },
+    update(dt, time, rainAmount, snowAmount, sandAmount, wind, yaw, pitch, scanTurn, idleWeight = 0) {
+      // Quintic waypoint-driven autonomous sentinel head scan when pointer is idle
+      const segDur = 3.0;
+      const totalPoses = IDLE_POSES.length;
+      const cyclePos = (time / segDur) % totalPoses;
+      const idx0 = Math.floor(cyclePos);
+      const idx1 = (idx0 + 1) % totalPoses;
+      const segFrac = cyclePos - idx0;
+      // Hold pose cleanly for ~56% of each segment, then glide with quintic smoothstep
+      const moveT = THREE.MathUtils.clamp((segFrac - 0.56) / 0.44, 0, 1);
+      const ease = moveT * moveT * moveT * (moveT * (moveT * 6 - 15) + 10);
+      const p0 = IDLE_POSES[idx0];
+      const p1 = IDLE_POSES[idx1];
+      const idleYaw = THREE.MathUtils.lerp(p0[0], p1[0], ease) + Math.sin(time * 1.45) * 0.010;
+      const idlePitch = THREE.MathUtils.lerp(p0[1], p1[1], ease) + Math.sin(time * 2.15 + 0.7) * 0.008;
+      const idleRoll = THREE.MathUtils.lerp(p0[2], p1[2], ease) + Math.cos(time * 1.65) * 0.006;
+
+      const scanSuppress = 1.0 - Math.min(1.0, Math.abs(scanTurn) * 2.5);
+      const activeIdle = idleWeight * scanSuppress;
+      idleState.yaw = idleYaw;
+      idleState.pitch = idlePitch;
+      idleState.roll = idleRoll;
+      idleState.activeIdle = activeIdle;
+
+      // Follow mouse in every direction + blend smooth autonomous sentinel scan when idle
       const damp = Math.min(1, dt * 8);
-      const targetHeadY = yaw * 0.42 - scanTurn * 0.30;
-      const targetHeadX = -pitch * 0.25;
+      const targetHeadY = yaw * 0.42 + idleYaw * activeIdle - scanTurn * 0.30;
+      const targetHeadX = -pitch * 0.25 - idlePitch * activeIdle;
+      const targetHeadZ = idleRoll * activeIdle;
       headPivot.rotation.y += (targetHeadY - headPivot.rotation.y) * damp;
       headPivot.rotation.x += (targetHeadX - headPivot.rotation.x) * damp;
+      headPivot.rotation.z += (targetHeadZ - headPivot.rotation.z) * damp;
 
-      figureGroup.rotation.y += (yaw * 0.14 - figureGroup.rotation.y) * damp;
+      figureGroup.rotation.y += (yaw * 0.14 + idleYaw * activeIdle * 0.24 - figureGroup.rotation.y) * damp;
       figureGroup.rotation.x += (-pitch * 0.055 - figureGroup.rotation.x) * damp;
+      figureGroup.position.y = Math.sin(time * 1.35) * 0.0032 * scanSuppress;
 
       // Hanging micro water beads & falling droplets along cowboy hat brim
       hatDrips.visible = rainAmount > 0.04;

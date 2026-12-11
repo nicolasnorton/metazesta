@@ -239,6 +239,8 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
   let pointerY = 0;
   let smoothPointerX = 0;
   let smoothPointerY = 0;
+  let lastPointerMoveAt = -1e9;
+  let idleWeight = 1;
   let cameraOverride = null;
 
   let scanHeld = false;
@@ -398,6 +400,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     const rect = coverEl.getBoundingClientRect();
     pointerX = THREE.MathUtils.clamp(((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -1, 1);
     pointerY = THREE.MathUtils.clamp(-(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1), -1, 1);
+    lastPointerMoveAt = performance.now();
     if (coverDragPtr === e.pointerId) {
       const dx = e.clientX - lastDragX;
       lastDragX = e.clientX;
@@ -468,9 +471,17 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     getRotations: () => ({
       headX: automaton.headPivot.rotation.x,
       headY: automaton.headPivot.rotation.y,
+      headZ: automaton.headPivot.rotation.z,
       bodyX: automaton.figureGroup.rotation.x,
       bodyY: automaton.figureGroup.rotation.y,
     }),
+    getIdleState: () => ({
+      idleWeight,
+      ...automaton.getIdleState(),
+    }),
+    forceIdle: (sec = 5) => {
+      lastPointerMoveAt = performance.now() - sec * 1000;
+    },
     setCameraOverride: (pos, target) => {
       cameraOverride = { pos, target };
     },
@@ -537,7 +548,17 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
       camera.lookAt(...cameraOverride.target);
     }
 
-    // Smooth pointer & azimuth damping
+    // Smooth pointer, autonomous idle onset & azimuth damping
+    const idleSec = Math.max(0, (now - lastPointerMoveAt) / 1000);
+    const targetIdle = reduced ? 0 : THREE.MathUtils.smoothstep(idleSec, 1.8, 3.6);
+    const idleRate = targetIdle > idleWeight ? 2.6 : 14.0;
+    idleWeight += (targetIdle - idleWeight) * (1 - Math.exp(-rawDt * idleRate));
+    if (idleSec > 1.8 && coverDragPtr === null) {
+      const relax = 1 - Math.exp(-rawDt * 1.6);
+      pointerX *= (1 - relax);
+      pointerY *= (1 - relax);
+    }
+
     const damp = 1 - Math.exp(-rawDt * 6);
     smoothPointerX += (pointerX - smoothPointerX) * damp;
     smoothPointerY += (pointerY - smoothPointerY) * damp;
@@ -580,7 +601,8 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
       wState.wind,
       smoothPointerX,
       smoothPointerY,
-      scanTurn
+      scanTurn,
+      idleWeight
     );
 
     // Update matrices and project eye emitters to bottom-left CSS pixels
@@ -701,9 +723,17 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     getRotations: () => ({
       headX: automaton.headPivot.rotation.x,
       headY: automaton.headPivot.rotation.y,
+      headZ: automaton.headPivot.rotation.z,
       bodyX: automaton.figureGroup.rotation.x,
       bodyY: automaton.figureGroup.rotation.y,
     }),
+    getIdleState: () => ({
+      idleWeight,
+      ...automaton.getIdleState(),
+    }),
+    forceIdle: (sec = 5) => {
+      lastPointerMoveAt = performance.now() - sec * 1000;
+    },
     setCameraOverride: (pos, target) => {
       cameraOverride = { pos, target };
     },

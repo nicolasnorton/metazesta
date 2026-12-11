@@ -264,10 +264,10 @@ roughnessFactor = mix(roughnessFactor, 0.90, weatherMatte);`
     roughnessMap: armorRoughTex,
     metalness: 0.60,
     roughness: 0.54,
-    clearcoat: 0.32,
-    clearcoatRoughness: 0.20,
+    clearcoat: 0.50,
+    clearcoatRoughness: 0.14,
     bumpMap: wetBumpTex,
-    bumpScale: 0.004,
+    bumpScale: 0.0055,
     envMap,
     envMapIntensity: 1.50,
   });
