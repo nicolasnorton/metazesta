@@ -680,12 +680,63 @@ export function createAutomaton(THREE_NS, materials) {
       if (handObj) handObj.add(spinPivot);
       else wristPivot.add(spinPivot);
 
+      // Finger & thumb curl pivots inside Hand_{s} for blaster grip
+      const fingerPivots = [];
+      const fingerKnuckleY = [-0.084, -0.086, -0.084, -0.079];
+      const fingerKnuckleZ = [0.026, 0.009, -0.009, -0.025];
+      if (handObj) {
+        handObj.updateMatrixWorld(true);
+        for (let fi = 0; fi < 4; fi++) {
+          const fp = new THREE.Group();
+          fp.name = `FingerCurlPivot_${s}_${fi}`;
+          fp.position.set(sideNum * 0.004, fingerKnuckleY[fi], fingerKnuckleZ[fi]);
+          handObj.add(fp);
+          fp.updateMatrixWorld(true);
+          for (let si = 0; si < 3; si++) {
+            const fc = glbRoot.getObjectByName(`FingerCore_${s}_${fi}_${si}`);
+            const fs = glbRoot.getObjectByName(`FingerShell_${s}_${fi}_${si}`);
+            if (fc) fp.attach(fc);
+            if (fs) fp.attach(fs);
+            if (si < 2) {
+              const fj = glbRoot.getObjectByName(`FingerJoint_${s}_${fi}_${si}`);
+              if (fj) fp.attach(fj);
+            }
+          }
+          const ftip = glbRoot.getObjectByName(`FingerTip_${s}_${fi}`);
+          if (ftip) fp.attach(ftip);
+          fingerPivots.push(fp);
+        }
+      }
+      let thumbPivot = null;
+      if (handObj) {
+        thumbPivot = new THREE.Group();
+        thumbPivot.name = `ThumbCurlPivot_${s}`;
+        thumbPivot.position.set(sideNum * -0.009, -0.031, 0.036);
+        handObj.add(thumbPivot);
+        thumbPivot.updateMatrixWorld(true);
+        for (let ti = 0; ti < 3; ti++) {
+          const tc = glbRoot.getObjectByName(`ThumbCore_${s}_${ti}`);
+          const ts = glbRoot.getObjectByName(`ThumbShell_${s}_${ti}`);
+          if (tc) thumbPivot.attach(tc);
+          if (ts) thumbPivot.attach(ts);
+          if (ti < 2) {
+            const tj = glbRoot.getObjectByName(`ThumbJoint_${s}_${ti}`);
+            if (tj) thumbPivot.attach(tj);
+          }
+        }
+        const ttip = glbRoot.getObjectByName(`ThumbTip_${s}`);
+        if (ttip) thumbPivot.attach(ttip);
+      }
+
       armRigs[s] = {
         side: sideNum,
         shoulderPivot,
         elbowPivot,
         wristPivot,
         spinPivot,
+        fingerPivots,
+        thumbPivot,
+        grip: 0,
         holsterRig: glbRoot.getObjectByName(`HolsterRig_${s}`),
         blasterRig: glbRoot.getObjectByName(`BlasterRig_${s}`),
         muzzleAnchor: glbRoot.getObjectByName(`MuzzleAnchor_${s}`),
@@ -829,6 +880,15 @@ export function createAutomaton(THREE_NS, materials) {
         rig.elbowPivot.rotation.x += (targetElbX - rig.elbowPivot.rotation.x) * armDamp;
         rig.wristPivot.rotation.x += (-recoil * 0.24 - rig.wristPivot.rotation.x) * armDamp;
         rig.spinPivot.rotation.x = p[3];
+
+        const targetGrip = rig.drawn ? 1.0 : 0.0;
+        rig.grip += (targetGrip - rig.grip) * Math.min(1, dt * 16);
+        for (let fi = 0; fi < rig.fingerPivots.length; fi++) {
+          rig.fingerPivots[fi].rotation.z = -rig.side * rig.grip * (0.82 + fi * 0.06);
+        }
+        if (rig.thumbPivot) {
+          rig.thumbPivot.rotation.z = rig.side * rig.grip * 0.42;
+        }
       }
 
       // Quintic waypoint-driven autonomous sentinel head scan when pointer is idle
