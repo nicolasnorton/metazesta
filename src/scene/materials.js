@@ -177,7 +177,7 @@ if (uSnowAccum > 0.005) {
   float upCap = smoothstep(0.42, 0.88, wN.y + (frostTex - 0.5) * 0.18);
   float frostGrain = smoothstep(0.74, 0.98, snB) * 0.14 * smoothstep(-0.1, 0.5, wN.y);
   wSnowMask = clamp((upCap * (0.76 + 0.24 * frostTex) + frostGrain) * uSnowAccum * uSnowStrength, 0.0, 0.88);
-  vec3 snowCol = mix(vec3(0.76, 0.84, 0.92), vec3(0.96, 0.985, 1.0), smoothstep(0.32, 0.86, frostTex));
+  vec3 snowCol = mix(vec3(0.54, 0.68, 0.82), vec3(0.92, 0.96, 1.0), smoothstep(0.32, 0.86, frostTex));
   diffuseColor.rgb = mix(diffuseColor.rgb, snowCol, wSnowMask);
 }
 if (uSandAccum > 0.005) {
@@ -188,7 +188,7 @@ if (uSandAccum > 0.005) {
   float lowDust = smoothstep(-1.14, -1.58, vWeatherWorldPos.y) * (0.78 + 0.22 * gritTex) * 0.72;
   float speckles = smoothstep(0.78, 0.98, dnB) * 0.12 * smoothstep(-0.2, 0.5, wN.x);
   wSandMask = clamp((catchZone * 0.54 * (0.75 + 0.25 * gritTex) + lowDust + speckles) * uSandAccum * uSandStrength, 0.0, 0.82);
-  vec3 sandCol = mix(vec3(0.55, 0.42, 0.28), vec3(0.76, 0.62, 0.44), gritTex);
+  vec3 sandCol = mix(vec3(0.26, 0.15, 0.06), vec3(0.54, 0.34, 0.16), gritTex);
   diffuseColor.rgb = mix(diffuseColor.rgb, sandCol, wSandMask);
 }`
         )
@@ -257,35 +257,35 @@ roughnessFactor = mix(roughnessFactor, 0.90, weatherMatte);`
 
   // Deep wet obsidian aerospace armor with crisp studio clearcoat reflections
   const lacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x22262d,
+    color: 0x1b1f26,
     map: armorMicroTex,
     normalMap: armorNormalTex,
     normalScale: new THREE.Vector2(0.55, 0.55),
     roughnessMap: armorRoughTex,
-    metalness: 0.62,
-    roughness: 0.62,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.22,
+    metalness: 0.60,
+    roughness: 0.54,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.20,
     bumpMap: wetBumpTex,
     bumpScale: 0.004,
     envMap,
-    envMapIntensity: 1.55,
+    envMapIntensity: 1.50,
   });
 
   // Rich weathered dark charcoal-umber matte wool felt with tactile normal map
   const hatLacquer = new THREE.MeshPhysicalMaterial({
-    color: 0x766c63,
+    color: 0x3b332d,
     map: feltTex,
     normalMap: feltNormalTex,
     normalScale: new THREE.Vector2(0.95, 0.95),
     metalness: 0.0,
     roughness: 0.95,
     clearcoat: 0.0,
-    sheen: 0.34,
-    sheenRoughness: 0.80,
-    sheenColor: new THREE.Color(0x8a8076),
+    sheen: 0.30,
+    sheenRoughness: 0.82,
+    sheenColor: new THREE.Color(0x544a42),
     envMap,
-    envMapIntensity: 0.42,
+    envMapIntensity: 0.32,
     side: THREE.DoubleSide,
   });
 
@@ -297,34 +297,34 @@ roughnessFactor = mix(roughnessFactor, 0.90, weatherMatte);`
     metalness: 0.88,
     roughness: 0.28,
     envMap,
-    envMapIntensity: 1.50,
+    envMapIntensity: 1.40,
   });
 
   const darkMetal = new THREE.MeshStandardMaterial({
-    color: 0x484d56,
+    color: 0x3b4048,
     map: titaniumTex,
     normalMap: titaniumNormalTex,
     normalScale: new THREE.Vector2(0.45, 0.45),
     metalness: 0.68,
-    roughness: 0.38,
+    roughness: 0.36,
     envMap,
-    envMapIntensity: 1.32,
+    envMapIntensity: 1.22,
   });
 
-  // Matte weathered waxed-cotton storm canvas longcoat with crisp woven normal relief
+  // Deep storm-waxed charcoal canvas longcoat with woven normal relief
   const wool = new THREE.MeshPhysicalMaterial({
-    color: 0x626770,
+    color: 0x282c32,
     map: woolTex,
     normalMap: woolNormalTex,
     normalScale: new THREE.Vector2(0.85, 0.85),
     metalness: 0.0,
     roughness: 0.92,
     clearcoat: 0.0,
-    sheen: 0.28,
+    sheen: 0.24,
     sheenRoughness: 0.78,
-    sheenColor: new THREE.Color(0x7c828c),
+    sheenColor: new THREE.Color(0x444952),
     envMap,
-    envMapIntensity: 0.36,
+    envMapIntensity: 0.28,
     side: THREE.DoubleSide,
   });
 
@@ -439,12 +439,20 @@ roughnessFactor = mix(roughnessFactor, 0.90, weatherMatte);`
       weatherUniforms.uSnowAccum.value = THREE.MathUtils.clamp(snow, 0, 1);
       weatherUniforms.uSandAccum.value = THREE.MathUtils.clamp(sand, 0, 1);
     },
+    setLightingMood(envScale = 1.0) {
+      const s = THREE.MathUtils.clamp(envScale, 0.3, 1.3);
+      lacquer.envMapIntensity = 1.65 * s;
+      titanium.envMapIntensity = 1.50 * s;
+      darkMetal.envMapIntensity = 1.30 * s;
+      hatLacquer.envMapIntensity = 0.32 * s;
+      wool.envMapIntensity = 0.28 * s;
+    },
     setWetness(wetness, dust = 0) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
       const d = THREE.MathUtils.clamp(dust, 0, 1);
-      lacquer.roughness = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.66, 0.38, w) + d * 0.14, 0.25, 0.92);
-      lacquer.clearcoat = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.28, 0.88, w) - d * 0.14, 0.10, 0.95);
-      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.22, 0.06, w) + d * 0.08;
+      lacquer.roughness = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.54, 0.28, w) + d * 0.16, 0.22, 0.92);
+      lacquer.clearcoat = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.32, 0.90, w) - d * 0.16, 0.10, 0.96);
+      lacquer.clearcoatRoughness = THREE.MathUtils.lerp(0.20, 0.05, w) + d * 0.08;
       lacquer.bumpScale = 0.001 + w * 0.011;
       hatLacquer.roughness = THREE.MathUtils.lerp(0.96, 0.84, w);
       hatLacquer.clearcoat = 0.0;

@@ -90,6 +90,7 @@ function syncConditionsUI() {
   condLabelEl.textContent = `${tLabel} · ${wLabel}`;
   condIconEl.innerHTML = WEATHER_ICONS[currentWeatherKey] || WEATHER_ICONS.rain;
   coverEl.dataset.theme = LIGHTING_PRESETS[currentTimeKey]?.isDark ? 'dark' : 'light';
+  coverEl.dataset.lighting = currentTimeKey;
 
   tiles.forEach((tile) => {
     const selected =

@@ -272,7 +272,12 @@ a {
   z-index: 6;
   pointer-events: none;
   color: #ffffff;
-  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 0.5s ease, opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#cover[data-lighting="sunrise"] .hero-wordmark,
+#cover[data-lighting="afternoon"] .hero-wordmark {
+  color: rgb(22 29 34 / 0.88);
 }
 
 #cover[data-framing="full"] .hero-wordmark {

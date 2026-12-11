@@ -5,73 +5,97 @@ export const LIGHTING_PRESETS = {
   sunrise: {
     label: 'Sunrise',
     isDark: false,
-    zenith: new THREE.Color('#8898ae'),
-    horizon: new THREE.Color('#ecd0b2'),
-    sunColor: new THREE.Color('#ffd3a8'),
-    sunPos: new THREE.Vector2(0.76, 0.44),
-    keyColor: new THREE.Color('#ffd0a3'),
-    keyIntensity: 2.85,
-    keyPos: new THREE.Vector3(4.5, 4.2, 3.6),
-    fillColor: new THREE.Color('#8fa8c2'),
+    zenith: new THREE.Color('#869ec0'),
+    horizon: new THREE.Color('#eadbd0'),
+    sideWarm: new THREE.Color('#f7e2c4'),
+    sideCool: new THREE.Color('#aebfd8'),
+    sunColor: new THREE.Color('#ffdeb0'),
+    sunPos: new THREE.Vector2(0.14, 0.44),
+    keyColor: new THREE.Color('#ffd3a0'),
+    keyIntensity: 3.35,
+    keyPos: new THREE.Vector3(-4.6, 2.5, 3.8),
+    fillColor: new THREE.Color('#9ab4da'),
     fillIntensity: 1.05,
-    rimColor: new THREE.Color('#ffe0be'),
-    rimIntensity: 2.15,
-    fogColor: new THREE.Color('#cbb8ac'),
-    ambientIntensity: 0.72,
+    fillPos: new THREE.Vector3(4.4, 2.0, 2.8),
+    rimColor: new THREE.Color('#ffe4bc'),
+    rimIntensity: 3.25,
+    rimPos: new THREE.Vector3(-3.6, 3.0, -3.6),
+    hemiSky: new THREE.Color('#c4d3e8'),
+    hemiGround: new THREE.Color('#bca68e'),
+    hemiIntensity: 0.54,
+    envScale: 0.72,
     lightMix: new THREE.Vector3(1, 0, 0),
   },
   afternoon: {
     label: 'Afternoon',
     isDark: false,
-    zenith: new THREE.Color('#cdd4d9'),
-    horizon: new THREE.Color('#e6e8e7'),
+    zenith: new THREE.Color('#8c9cad'),
+    horizon: new THREE.Color('#e6ebee'),
+    sideWarm: new THREE.Color('#eff3f5'),
+    sideCool: new THREE.Color('#c7d1dc'),
     sunColor: new THREE.Color('#ffffff'),
-    sunPos: new THREE.Vector2(0.66, 0.74),
-    keyColor: new THREE.Color('#f7fafc'),
-    keyIntensity: 2.65,
-    keyPos: new THREE.Vector3(3.4, 5.6, 4.2),
-    fillColor: new THREE.Color('#b6c2cc'),
-    fillIntensity: 1.35,
+    sunPos: new THREE.Vector2(0.28, 0.72),
+    keyColor: new THREE.Color('#ffffff'),
+    keyIntensity: 3.30,
+    keyPos: new THREE.Vector3(-3.2, 5.4, 4.4),
+    fillColor: new THREE.Color('#a4b4c4'),
+    fillIntensity: 0.85,
+    fillPos: new THREE.Vector3(4.2, 1.4, 3.0),
     rimColor: new THREE.Color('#ffffff'),
-    rimIntensity: 1.95,
-    fogColor: new THREE.Color('#dde1e2'),
-    ambientIntensity: 0.92,
+    rimIntensity: 3.45,
+    rimPos: new THREE.Vector3(3.2, 3.8, -4.2),
+    hemiSky: new THREE.Color('#dce4ec'),
+    hemiGround: new THREE.Color('#9aa4ae'),
+    hemiIntensity: 0.50,
+    envScale: 0.92,
     lightMix: new THREE.Vector3(0, 0, 0),
   },
   sunset: {
     label: 'Sunset',
     isDark: false,
-    zenith: new THREE.Color('#6c5678'),
-    horizon: new THREE.Color('#eab082'),
-    sunColor: new THREE.Color('#ffac68'),
-    sunPos: new THREE.Vector2(0.82, 0.36),
-    keyColor: new THREE.Color('#ffb074'),
-    keyIntensity: 3.05,
-    keyPos: new THREE.Vector3(5.2, 2.8, 3.2),
-    fillColor: new THREE.Color('#7f7598'),
-    fillIntensity: 1.02,
-    rimColor: new THREE.Color('#ffc492'),
-    rimIntensity: 2.45,
-    fogColor: new THREE.Color('#bd9385'),
-    ambientIntensity: 0.68,
+    zenith: new THREE.Color('#4c395f'),
+    horizon: new THREE.Color('#df996c'),
+    sideWarm: new THREE.Color('#eb9a62'),
+    sideCool: new THREE.Color('#6b527c'),
+    sunColor: new THREE.Color('#ffa258'),
+    sunPos: new THREE.Vector2(0.86, 0.36),
+    keyColor: new THREE.Color('#ffaa5c'),
+    keyIntensity: 3.75,
+    keyPos: new THREE.Vector3(4.8, 2.2, 3.4),
+    fillColor: new THREE.Color('#7a689c'),
+    fillIntensity: 0.80,
+    fillPos: new THREE.Vector3(-4.4, 1.8, 2.8),
+    rimColor: new THREE.Color('#ffc478'),
+    rimIntensity: 3.80,
+    rimPos: new THREE.Vector3(3.8, 2.6, -3.8),
+    hemiSky: new THREE.Color('#9a7796'),
+    hemiGround: new THREE.Color('#bd8458'),
+    hemiIntensity: 0.46,
+    envScale: 0.68,
     lightMix: new THREE.Vector3(0, 1, 0),
   },
   night: {
     label: 'Night',
     isDark: true,
-    zenith: new THREE.Color('#121c2b'),
-    horizon: new THREE.Color('#25364c'),
-    sunColor: new THREE.Color('#7aa3cc'),
-    sunPos: new THREE.Vector2(0.72, 0.72),
-    keyColor: new THREE.Color('#97bce3'),
-    keyIntensity: 2.35,
-    keyPos: new THREE.Vector3(3.6, 5.2, 3.8),
-    fillColor: new THREE.Color('#27384d'),
-    fillIntensity: 0.85,
-    rimColor: new THREE.Color('#92c9ff'),
-    rimIntensity: 2.85,
-    fogColor: new THREE.Color('#1d2a3a'),
-    ambientIntensity: 0.48,
+    zenith: new THREE.Color('#0f1622'),
+    horizon: new THREE.Color('#1d2a3a'),
+    sideWarm: new THREE.Color('#233244'),
+    sideCool: new THREE.Color('#0e1520'),
+    sunColor: new THREE.Color('#4c6b8c'),
+    sunPos: new THREE.Vector2(0.74, 0.72),
+    keyColor: new THREE.Color('#96c0ec'),
+    keyIntensity: 2.75,
+    keyPos: new THREE.Vector3(3.4, 5.0, 4.0),
+    fillColor: new THREE.Color('#243852'),
+    fillIntensity: 0.58,
+    fillPos: new THREE.Vector3(-4.2, 1.4, 3.0),
+    rimColor: new THREE.Color('#a8d6ff'),
+    rimIntensity: 3.85,
+    rimPos: new THREE.Vector3(-3.2, 3.4, -4.2),
+    hemiSky: new THREE.Color('#344e6e'),
+    hemiGround: new THREE.Color('#142030'),
+    hemiIntensity: 0.36,
+    envScale: 0.62,
     lightMix: new THREE.Vector3(0, 0, 1),
   },
 };
@@ -92,6 +116,8 @@ export function createWeatherAndSky(scene) {
   const skyUniforms = {
     uZenith: { value: LIGHTING_PRESETS.afternoon.zenith.clone() },
     uHorizon: { value: LIGHTING_PRESETS.afternoon.horizon.clone() },
+    uSideWarm: { value: LIGHTING_PRESETS.afternoon.sideWarm.clone() },
+    uSideCool: { value: LIGHTING_PRESETS.afternoon.sideCool.clone() },
     uSunColor: { value: LIGHTING_PRESETS.afternoon.sunColor.clone() },
     uSunPos: { value: LIGHTING_PRESETS.afternoon.sunPos.clone() },
     uTime: { value: 0 },
@@ -114,7 +140,7 @@ export function createWeatherAndSky(scene) {
         }
       `,
       fragmentShader: `
-        uniform vec3 uZenith, uHorizon, uSunColor;
+        uniform vec3 uZenith, uHorizon, uSideWarm, uSideCool, uSunColor;
         uniform vec2 uSunPos;
         uniform float uTime, uFullFigure, uSnow, uSand, uNight;
         varying vec2 vUv;
@@ -142,26 +168,38 @@ export function createWeatherAndSky(scene) {
           return sum;
         }
         void main() {
-          float h = smoothstep(0.05, 0.95, vUv.y);
-          vec3 zen = mix(uZenith, vec3(0.66, 0.72, 0.78), uSnow * (1.0 - uNight) * 0.55);
-          vec3 hor = mix(uHorizon, vec3(0.75, 0.80, 0.85), uSnow * (1.0 - uNight) * 0.55);
-          vec3 sandZen = mix(vec3(0.64, 0.52, 0.40), vec3(0.16, 0.13, 0.11), uNight);
-          vec3 sandHor = mix(vec3(0.78, 0.66, 0.51), vec3(0.24, 0.19, 0.15), uNight);
-          zen = mix(zen, sandZen, uSand * 0.74);
-          hor = mix(hor, sandHor, uSand * 0.78);
-          vec3 col = mix(hor, zen, pow(h, 0.85));
+          float h = smoothstep(0.04, 0.96, vUv.y);
+          float sideT = clamp((vUv.x - 0.15) / 0.70, 0.0, 1.0);
+          float sunOnRight = smoothstep(0.35, 0.65, uSunPos.x);
+          vec3 sideCol = mix(mix(uSideWarm, uSideCool, sideT), mix(uSideCool, uSideWarm, sideT), sunOnRight);
+
+          // Linear-calibrated weather sky modifiers (scene passes through ACES + gamma 1/2.2)
+          vec3 zen = mix(uZenith, vec3(0.42, 0.52, 0.63), uSnow * (1.0 - uNight) * 0.58);
+          vec3 hor = mix(uHorizon, vec3(0.56, 0.65, 0.74), uSnow * (1.0 - uNight) * 0.55);
+          vec3 sandZen = mix(vec3(0.34, 0.22, 0.12), vec3(0.04, 0.028, 0.020), uNight);
+          vec3 sandHor = mix(vec3(0.52, 0.36, 0.20), vec3(0.08, 0.055, 0.036), uNight);
+          zen = mix(zen, sandZen, uSand * 0.78);
+          hor = mix(hor, sandHor, uSand * 0.82);
+
+          vec3 baseGrad = mix(hor, zen, pow(h, 0.82));
+          // Blend directional horizontal wash through lower/mid sky while keeping top zenith coherent
+          float dirWeight = (1.0 - smoothstep(0.25, 0.95, vUv.y)) * (1.0 - 0.45 * uSand);
+          vec3 col = mix(baseGrad, sideCol, dirWeight * 0.58);
+
           // 4-octave FBM drifting cloud & storm-mist / blowing alkali dust banks
           float drift = uTime * (0.014 + 0.048 * uSand);
           float bankA = fbm(vec2(vUv.x * (2.2 + uSand * 0.8) + drift, vUv.y * 1.9 + uTime * 0.004));
           float bankB = fbm(vec2(vUv.x * 4.4 - uTime * 0.020 + drift * 0.6, vUv.y * 3.6 - uTime * 0.006));
-          col += (bankA * 0.62 + bankB * 0.38 - 0.5) * (0.095 + 0.065 * uSand);
-          // Broad atmospheric sun/moon bloom (diffused slightly in dense sandstorm)
-          float d = length((vUv - uSunPos) * vec2(1.4, 1.0));
-          col += uSunColor * exp(-d * 3.2) * max(0.08, 0.36 - 0.14 * uSnow - 0.12 * uSand);
-          // Luminous low horizon mist clearing fade in Full Figure mode
-          float floorMist = (1.0 - smoothstep(0.0, 0.32, vUv.y)) * uFullFigure;
-          vec3 mistTone = mix(hor + vec3(0.11, 0.13, 0.15), hor * 1.25 + vec3(0.02, 0.03, 0.05), uNight);
-          col = mix(col, mistTone, floorMist * (0.72 + 0.14 * uSand));
+          col += (bankA * 0.62 + bankB * 0.38 - 0.5) * mix(0.042, 0.015, uNight) * (1.0 + uSand * 0.6);
+
+          // Broad atmospheric sun/moon glow positioned azimuthally to key direction
+          float d = length((vUv - uSunPos) * vec2(1.15, 1.0));
+          col += uSunColor * exp(-d * 2.5) * max(0.06, 0.28 - 0.14 * uSnow - 0.10 * uSand) * mix(1.0, 0.42, uNight);
+
+          // Luminous low horizon mist seam integrating with the 3D studio floor in Full Figure mode
+          float floorMist = (1.0 - smoothstep(0.0, 0.30, vUv.y)) * uFullFigure;
+          vec3 mistTone = mix(hor * 1.02 + vec3(0.006), hor * 1.04 + vec3(0.002, 0.004, 0.007), uNight);
+          col = mix(col, mistTone, floorMist * (0.48 + 0.18 * uSand));
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -171,21 +209,111 @@ export function createWeatherAndSky(scene) {
   skyPlane.renderOrder = -10;
   scene.add(skyPlane);
 
-  // --- Lights ---
-  const ambientLight = new THREE.AmbientLight(0xd8e0e6, 0.92);
-  scene.add(ambientLight);
+  // --- Studio Lights (Hemisphere + Directional Key / Fill / Rim) ---
+  const hemiLight = new THREE.HemisphereLight(
+    LIGHTING_PRESETS.afternoon.hemiSky,
+    LIGHTING_PRESETS.afternoon.hemiGround,
+    LIGHTING_PRESETS.afternoon.hemiIntensity
+  );
+  scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xf7fafc, 2.65);
+  const keyLight = new THREE.DirectionalLight(0xffffff, LIGHTING_PRESETS.afternoon.keyIntensity);
   keyLight.position.copy(LIGHTING_PRESETS.afternoon.keyPos);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xb6c2cc, 1.35);
-  fillLight.position.set(-4.2, 1.4, 3.0);
+  const fillLight = new THREE.DirectionalLight(0xa4b4c4, LIGHTING_PRESETS.afternoon.fillIntensity);
+  fillLight.position.copy(LIGHTING_PRESETS.afternoon.fillPos);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 1.9);
-  rimLight.position.set(-2.5, 3.6, -4.5);
+  const rimLight = new THREE.DirectionalLight(0xffffff, LIGHTING_PRESETS.afternoon.rimIntensity);
+  rimLight.position.copy(LIGHTING_PRESETS.afternoon.rimPos);
   scene.add(rimLight);
+
+  // --- Seamless 3D Cyclorama Floor Plane with Directional Sheen & Wet Reflections (Full Figure) ---
+  const studioFloorGeo = new THREE.PlaneGeometry(24, 24);
+  studioFloorGeo.rotateX(-Math.PI * 0.5);
+  const studioFloorUniforms = {
+    uHorizon: { value: LIGHTING_PRESETS.afternoon.horizon.clone() },
+    uSideWarm: { value: LIGHTING_PRESETS.afternoon.sideWarm.clone() },
+    uSideCool: { value: LIGHTING_PRESETS.afternoon.sideCool.clone() },
+    uSunColor: { value: LIGHTING_PRESETS.afternoon.sunColor.clone() },
+    uSunPos: { value: LIGHTING_PRESETS.afternoon.sunPos.clone() },
+    uTime: { value: 0 },
+    uRain: { value: 1 },
+    uSnow: { value: 0 },
+    uSand: { value: 0 },
+    uNight: { value: 0 },
+    uFullFigure: { value: 0 },
+  };
+  const studioFloorMat = new THREE.ShaderMaterial({
+    uniforms: studioFloorUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uHorizon, uSideWarm, uSideCool, uSunColor;
+      uniform vec2 uSunPos;
+      uniform float uTime, uRain, uSnow, uSand, uNight, uFullFigure;
+      varying vec3 vWorldPos;
+      float fHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float fNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x),
+          mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      void main() {
+        if (uFullFigure < 0.02) discard;
+        float dist = length(vWorldPos.xz);
+        float horizonFade = 1.0 - smoothstep(3.8, 11.2, dist);
+        if (horizonFade < 0.004) discard;
+
+        float sideT = clamp(vWorldPos.x / 6.0 * 0.5 + 0.5, 0.0, 1.0);
+        float sunRight = smoothstep(0.35, 0.65, uSunPos.x);
+        vec3 sideCol = mix(mix(uSideWarm, uSideCool, sideT), mix(uSideCool, uSideWarm, sideT), sunRight);
+        vec3 skyFloor = mix(uHorizon, sideCol, 0.46);
+        float fgFactor = mix(0.70, 0.78, smoothstep(-1.0, 3.0, vWorldPos.z));
+        vec3 baseFloor = mix(skyFloor * fgFactor, skyFloor, smoothstep(2.4, 9.5, dist));
+
+        // Weather surface tones calibrated in linear space
+        vec3 snowFloor = mix(vec3(0.46, 0.54, 0.64), vec3(0.04, 0.06, 0.10), uNight);
+        vec3 sandFloor = mix(vec3(0.44, 0.30, 0.16), vec3(0.06, 0.04, 0.025), uNight);
+        baseFloor = mix(baseFloor, snowFloor, uSnow * 0.42);
+        baseFloor = mix(baseFloor, sandFloor, uSand * 0.58);
+
+        // Micro surface puddle ripples & wet specular sheen toward sun azimuth in Rain
+        float pNoise = fNoise(vWorldPos.xz * 2.2 + vec2(uTime * 0.02, 0.0));
+        float wetPool = mix(0.75, 1.08, smoothstep(0.25, 0.78, pNoise));
+        float sunFloorX = mix(-2.2, 2.2, uSunPos.x);
+        float sunSheen = exp(-pow((vWorldPos.x - sunFloorX) * 0.46, 2.0)) * smoothstep(2.8, -5.5, vWorldPos.z);
+        vec3 floorCol = baseFloor * mix(1.0, 0.88 * wetPool, uRain * 0.75);
+        floorCol += uSunColor * sunSheen * (0.045 + 0.14 * uRain) * (1.0 - uSand * 0.7);
+
+        // Subtle mirrored vertical silhouette reflection directly in front of boots when wet
+        float refl = exp(-pow(vWorldPos.x * 4.2, 2.0)) * exp(-pow((vWorldPos.z - 0.52) * 1.15, 2.0));
+        floorCol *= 1.0 - refl * 0.44 * uRain;
+
+        float alpha = horizonFade * uFullFigure * 0.94;
+        gl_FragColor = vec4(floorCol, alpha);
+      }
+    `,
+  });
+  const studioFloor = new THREE.Mesh(studioFloorGeo, studioFloorMat);
+  studioFloor.position.set(0, -1.622, 0);
+  studioFloor.renderOrder = -3;
+  scene.add(studioFloor);
 
   // --- Rain Streaks (3D instanced quads) ---
   const rainCount = 1400;
@@ -241,7 +369,7 @@ export function createWeatherAndSky(scene) {
           vec2 local = vec2(position.x * width, position.y * len);
           float c = cos(tilt), sn = sin(tilt);
           vec2 rot = vec2(local.x * c - local.y * sn, local.x * sn + local.y * c);
-          vAlpha = (0.16 + 0.28 * seed.z) * (1.0 - smoothstep(spanY * 0.72, spanY, abs(y - camY)));
+          vAlpha = (0.08 + 0.16 * seed.z) * (1.0 - smoothstep(spanY * 0.72, spanY, abs(y - camY)));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(center.xy + rot, center.z, 1.0);
         }
       `,
@@ -253,7 +381,7 @@ export function createWeatherAndSky(scene) {
           float core = exp(-pow((vUv.x - 0.5) * 3.0, 2.0));
           float taper = smoothstep(0.0, 0.28, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
           vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.76, 0.90, 1.0), uNight);
-          float nightBoost = mix(1.0, 1.75, uNight);
+          float nightBoost = mix(1.0, 1.14, uNight);
           gl_FragColor = vec4(col, core * taper * vAlpha * uAmount * nightBoost);
         }
       `,
@@ -326,8 +454,8 @@ export function createWeatherAndSky(scene) {
           float meniscus = smoothstep(0.66, 0.90, r) * (1.0 - smoothstep(0.90, 1.0, r));
           float catchlight = exp(-14.0 * dot(p - vec2(-0.30, 0.35), p - vec2(-0.30, 0.35)));
           float lowerRefract = exp(-10.0 * dot(p - vec2(0.10, -0.46), p - vec2(0.10, -0.46)));
-          vec3 darkRim = mix(vec3(0.12, 0.16, 0.22), vec3(0.04, 0.08, 0.14), uNight);
-          vec3 glintCol = mix(vec3(0.97, 0.99, 1.0), vec3(0.76, 0.90, 1.0), uNight);
+          vec3 darkRim = mix(vec3(0.02, 0.03, 0.05), vec3(0.008, 0.015, 0.028), uNight);
+          vec3 glintCol = mix(vec3(0.92, 0.96, 1.0), vec3(0.55, 0.76, 0.98), uNight);
           vec3 col = mix(darkRim, glintCol, clamp(catchlight * 1.3 + lowerRefract * 0.8 + (1.0 - meniscus) * 0.30, 0.0, 1.0));
           float alpha = (disc * 0.28 + meniscus * 0.38 + catchlight * 0.72) * vAlpha * uAmount;
           gl_FragColor = vec4(col, alpha);
@@ -383,21 +511,22 @@ export function createWeatherAndSky(scene) {
         float w1 = noise(vec2(vUv.x * 5.2 + flow, vUv.y * 3.0));
         float w2 = noise(vec2(vUv.x * 10.5 + flow * 1.4, vUv.y * 5.8));
         float wisp = w1 * 0.65 + w2 * 0.35;
-        vec3 baseCol = mix(uHorizon + vec3(0.11, 0.13, 0.15), uHorizon * 1.35 + vec3(0.03, 0.05, 0.08), uNight);
-        vec3 sandCol = mix(vec3(0.78, 0.64, 0.46), vec3(0.32, 0.25, 0.19), uNight);
+        vec3 baseCol = mix(uHorizon * 1.04 + vec3(0.015), uHorizon * 1.15 + vec3(0.005, 0.010, 0.015), uNight);
+        vec3 sandCol = mix(vec3(0.52, 0.36, 0.20), vec3(0.08, 0.055, 0.036), uNight);
         vec3 col = mix(baseCol, sandCol, uSand);
-        float alpha = horizFade * vertProfile * (0.45 + 0.55 * wisp) * uFullFigure * (0.52 + 0.22 * uSand);
+        float alpha = horizFade * vertProfile * (0.45 + 0.55 * wisp) * uFullFigure * (0.46 + 0.24 * uSand);
         gl_FragColor = vec4(col, alpha);
       }
     `,
   });
   const groundMistFront = new THREE.Mesh(groundMistGeo, groundMistMat);
-  groundMistFront.position.set(0, -1.48, 0.34);
+  groundMistFront.position.set(0, -1.56, 0.42);
+  groundMistFront.scale.y = 0.42;
   groundMistFront.renderOrder = 5;
   scene.add(groundMistFront);
 
   const groundMistBack = new THREE.Mesh(groundMistGeo, groundMistMat);
-  groundMistBack.position.set(0, -1.44, -0.34);
+  groundMistBack.position.set(0, -1.44, -0.52);
   groundMistBack.renderOrder = -2;
   scene.add(groundMistBack);
 
@@ -477,8 +606,8 @@ export function createWeatherAndSky(scene) {
           float r = mix(length(p), max(abs(p.x), abs(p.y) * 1.8), vStreak * 0.55);
           float mask = 1.0 - smoothstep(mix(0.35, 0.25, vStreak), 1.0, r);
           float edgeSoft = mix(0.65, 1.0, smoothstep(0.15, 0.85, vDepth));
-          vec3 dayCol = mix(vec3(0.84, 0.69, 0.49), vec3(0.95, 0.82, 0.61), fract(vSeed * 4.3));
-          vec3 nightCol = mix(vec3(0.42, 0.34, 0.25), vec3(0.56, 0.46, 0.35), fract(vSeed * 4.3));
+          vec3 dayCol = mix(vec3(0.58, 0.40, 0.20), vec3(0.78, 0.58, 0.32), fract(vSeed * 4.3));
+          vec3 nightCol = mix(vec3(0.14, 0.10, 0.06), vec3(0.24, 0.17, 0.11), fract(vSeed * 4.3));
           vec3 col = mix(dayCol, nightCol, uNight);
           float alpha = mask * edgeSoft * uAmount * mix(0.34, 0.72, vDepth);
           if (alpha < 0.015) discard;
@@ -497,6 +626,8 @@ export function createWeatherAndSky(scene) {
   let targetTimeKey = 'afternoon';
   let targetWeatherKey = 'rain';
   let currentWind = WEATHER_PRESETS.rain.wind;
+  let currentEnvScale = LIGHTING_PRESETS.afternoon.envScale;
+  const keyDirOut = new THREE.Vector2(-0.58, 0.81);
   let elapsed = 0;
 
   return {
@@ -524,6 +655,8 @@ export function createWeatherAndSky(scene) {
       skyUniforms.uNight.value = lightMix.z;
       skyUniforms.uZenith.value.lerp(lp.zenith, k);
       skyUniforms.uHorizon.value.lerp(lp.horizon, k);
+      skyUniforms.uSideWarm.value.lerp(lp.sideWarm, k);
+      skyUniforms.uSideCool.value.lerp(lp.sideCool, k);
       skyUniforms.uSunColor.value.lerp(lp.sunColor, k);
       skyUniforms.uSunPos.value.lerp(lp.sunPos, k);
 
@@ -533,11 +666,16 @@ export function createWeatherAndSky(scene) {
 
       fillLight.color.lerp(lp.fillColor, k);
       fillLight.intensity += (lp.fillIntensity - fillLight.intensity) * k;
+      fillLight.position.lerp(lp.fillPos, k);
 
       rimLight.color.lerp(lp.rimColor, k);
       rimLight.intensity += (lp.rimIntensity - rimLight.intensity) * k;
+      rimLight.position.lerp(lp.rimPos, k);
 
-      ambientLight.intensity += (lp.ambientIntensity - ambientLight.intensity) * k;
+      hemiLight.color.lerp(lp.hemiSky, k);
+      hemiLight.groundColor.lerp(lp.hemiGround, k);
+      hemiLight.intensity += (lp.hemiIntensity - hemiLight.intensity) * k;
+      currentEnvScale += (lp.envScale - currentEnvScale) * k;
 
       lightMix.lerp(lp.lightMix, k);
       seasonMix.lerp(wp.mix, k);
@@ -558,14 +696,27 @@ export function createWeatherAndSky(scene) {
       fgDropUniforms.uFullFigure.value = fullBlend;
       fgDropMesh.visible = seasonMix.x > 0.005;
 
-      // Update ground mist veil
+      // Update 3D studio floor plane & ground mist veil
+      studioFloorUniforms.uHorizon.value.copy(skyUniforms.uHorizon.value);
+      studioFloorUniforms.uSideWarm.value.copy(skyUniforms.uSideWarm.value);
+      studioFloorUniforms.uSideCool.value.copy(skyUniforms.uSideCool.value);
+      studioFloorUniforms.uSunColor.value.copy(skyUniforms.uSunColor.value);
+      studioFloorUniforms.uSunPos.value.copy(skyUniforms.uSunPos.value);
+      studioFloorUniforms.uTime.value = elapsed;
+      studioFloorUniforms.uRain.value = seasonMix.x;
+      studioFloorUniforms.uSnow.value = seasonMix.y;
+      studioFloorUniforms.uSand.value = seasonMix.z;
+      studioFloorUniforms.uNight.value = lightMix.z;
+      studioFloorUniforms.uFullFigure.value = fullBlend;
+      studioFloor.visible = fullBlend > 0.02;
+
       groundMistUniforms.uTime.value = elapsed;
       groundMistUniforms.uFullFigure.value = fullBlend;
       groundMistUniforms.uNight.value = lightMix.z;
       groundMistUniforms.uSand.value = seasonMix.z;
       groundMistUniforms.uHorizon.value.copy(skyUniforms.uHorizon.value);
       const mistOn = fullBlend > 0.02;
-      groundMistFront.visible = mistOn;
+      groundMistFront.visible = mistOn && seasonMix.z > 0.04;
       groundMistBack.visible = mistOn;
 
       // Update depth snow
@@ -588,17 +739,23 @@ export function createWeatherAndSky(scene) {
       sandUniforms.uFullFigure.value = fullBlend;
       sandMesh.visible = seasonMix.z > 0.005;
 
+      keyDirOut.set(keyLight.position.x, keyLight.position.z).normalize();
+
       return {
         rain: seasonMix.x,
         snow: seasonMix.y,
         sandstorm: seasonMix.z,
         clear: seasonMix.w,
         wind: currentWind,
+        envScale: currentEnvScale,
+        keyDir: keyDirOut,
       };
     },
     dispose() {
       skyPlane.geometry.dispose();
       skyPlane.material.dispose();
+      studioFloorGeo.dispose();
+      studioFloorMat.dispose();
       rainGeo.dispose();
       rainMesh.material.dispose();
       fgDropGeo.dispose();

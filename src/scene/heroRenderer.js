@@ -94,8 +94,9 @@ const POST_FRAGMENT = `
     vec3 reflectedRgb = texture2D(sceneTex, reflection).rgb;
     rgb = mix(rgb, reflectedRgb, rim);
 
-    // Apply display tone mapping once before glass tinting & display-space effects
-    rgb = acesToneMap(rgb);
+    // Apply display tone mapping + linear-to-sRGB display encoding once before glass tinting & display-space effects
+    rgb = acesToneMap(rgb * 1.06);
+    rgb = pow(max(rgb, vec3(0.0)), vec3(1.0 / 2.2));
 
     // Smoked dark glass for lower capsules & picker (face < 0), bright frosted glass for top nav (face > 0)
     if (abs(face) > 0.001) {
@@ -158,11 +159,12 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
   const weather = createWeatherAndSky(scene);
   const scanInk = createScanInk();
 
-  // Offscreen scene render target (RGBA8, linear)
+  // Offscreen scene render target (HDR HalfFloat when WebGL2 is available, linear)
   const sceneTarget = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     format: THREE.RGBAFormat,
+    type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType,
     depthBuffer: true,
   });
 
@@ -565,6 +567,8 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     const focusDist = THREE.MathUtils.clamp(rawFocus * (fullFigure ? 1.25 : 4.2), 5.0, 9.5);
     const wState = weather.update(rawDt, canvas.width, canvas.height, focusDist, reduced, framingBlend);
     materials.setWeatherSurface(wState.rain, wState.snow, wState.sandstorm);
+    materials.setLightingMood(wState.envScale);
+    automaton.setGroundLight(wState.keyDir, wState.rain);
     automaton.setVisorBoost(beamAmount);
     automaton.root.rotation.y = azimuth;
     automaton.update(

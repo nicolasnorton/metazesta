@@ -183,8 +183,13 @@ export function createAutomaton(THREE_NS, materials) {
   }
   figureGroup.add(bodySandDrift);
 
-  // Feathered radial contact shadow beneath contrapposto boots (y = -1.62)
+  // Directional grounded contact shadow + wet floor reflection beneath contrapposto boots (y = -1.618)
+  const shadowUniforms = {
+    uShadowDir: { value: new THREE.Vector2(0.58, -0.81) },
+    uWetness: { value: 1.0 },
+  };
   const shadowMat = new THREE.ShaderMaterial({
+    uniforms: shadowUniforms,
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -195,26 +200,39 @@ export function createAutomaton(THREE_NS, materials) {
       }
     `,
     fragmentShader: `
+      uniform vec2 uShadowDir;
+      uniform float uWetness;
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
-        // Soft ambient cloak pool + grounded heel & forefoot contact pools directly beneath boots
-        vec2 worldXZ = p * 0.75;
-        float broad = exp(-dot(p * vec2(1.3, 2.0), p * vec2(1.3, 2.0)) * 2.4) * 0.28;
-        float heelL = exp(-dot((worldXZ - vec2(-0.14, 0.06)) * vec2(12.0, 10.0), (worldXZ - vec2(-0.14, 0.06)) * vec2(12.0, 10.0))) * 0.42;
-        float toeL  = exp(-dot((worldXZ - vec2(-0.15, 0.19)) * vec2(12.0, 9.0),  (worldXZ - vec2(-0.15, 0.19)) * vec2(12.0, 9.0)))  * 0.44;
-        float heelR = exp(-dot((worldXZ - vec2(0.13, -0.02)) * vec2(12.0, 10.0), (worldXZ - vec2(0.13, -0.02)) * vec2(12.0, 10.0))) * 0.40;
-        float toeR  = exp(-dot((worldXZ - vec2(0.14, 0.10))  * vec2(12.0, 9.0),  (worldXZ - vec2(0.14, 0.10))  * vec2(12.0, 9.0)))  * 0.42;
-        float alpha = clamp(broad + heelL + toeL + heelR + toeR, 0.0, 0.68) * smoothstep(1.0, 0.52, length(p));
-        gl_FragColor = vec4(0.02, 0.025, 0.035, alpha);
+        vec2 worldXZ = p * 1.15;
+        // Crisp ambient cloak pool & tight heel/forefoot contact AO calibrated for linear->sRGB output
+        float broad = exp(-dot(p * vec2(1.4, 2.1), p * vec2(1.4, 2.1)) * 2.8) * 0.42;
+        float heelL = exp(-dot((worldXZ - vec2(-0.14, 0.06)) * vec2(13.0, 11.0), (worldXZ - vec2(-0.14, 0.06)) * vec2(13.0, 11.0))) * 0.88;
+        float toeL  = exp(-dot((worldXZ - vec2(-0.15, 0.19)) * vec2(13.0, 9.5),  (worldXZ - vec2(-0.15, 0.19)) * vec2(13.0, 9.5)))  * 0.90;
+        float heelR = exp(-dot((worldXZ - vec2(0.13, -0.02)) * vec2(13.0, 11.0), (worldXZ - vec2(0.13, -0.02)) * vec2(13.0, 11.0))) * 0.86;
+        float toeR  = exp(-dot((worldXZ - vec2(0.14, 0.10))  * vec2(13.0, 9.5),  (worldXZ - vec2(0.14, 0.10))  * vec2(13.0, 9.5)))  * 0.88;
+
+        // Soft directional cast shadow away from active sun/moon azimuth
+        vec2 sDir = normalize(uShadowDir);
+        vec2 sPerp = vec2(-sDir.y, sDir.x);
+        vec2 castOffset = worldXZ - sDir * 0.36;
+        float castShadow = exp(-(dot(castOffset, sDir) * dot(castOffset, sDir) * 3.6 + dot(castOffset, sPerp) * dot(castOffset, sPerp) * 13.0)) * 0.54;
+
+        // Subtle dark forward wet mirror reflection when raining
+        float mirrorRefl = exp(-dot((worldXZ - vec2(0.0, 0.36)) * vec2(3.6, 2.1), (worldXZ - vec2(0.0, 0.36)) * vec2(3.6, 2.1))) * 0.42 * uWetness;
+
+        float alpha = clamp(broad + heelL + toeL + heelR + toeR + castShadow + mirrorRefl, 0.0, 0.94) * smoothstep(1.0, 0.58, length(p));
+        gl_FragColor = vec4(0.012, 0.015, 0.022, alpha);
       }
     `,
   });
   const groundShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI * 0.5),
+    new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI * 0.5),
     shadowMat
   );
-  groundShadow.position.y = -1.62;
+  groundShadow.position.y = -1.618;
+  groundShadow.renderOrder = -1;
   figureGroup.add(groundShadow);
 
   const matMap = {
@@ -306,6 +324,12 @@ export function createAutomaton(THREE_NS, materials) {
     hologramMat,
     isLoaded() {
       return loaded;
+    },
+    setGroundLight(keyDir, wetness) {
+      if (keyDir) {
+        shadowUniforms.uShadowDir.value.set(-keyDir.x, -keyDir.y);
+      }
+      shadowUniforms.uWetness.value = THREE.MathUtils.clamp(wetness, 0, 1);
     },
     setVisorBoost(boost) {
       const b = THREE.MathUtils.clamp(boost, 0, 1);
