@@ -102,6 +102,105 @@ export function createMetazestaMaterials(renderer) {
     }
   });
 
+  // Shared live weather uniforms for world-space snow frost & sandstorm dust accumulation
+  const weatherUniforms = {
+    uSnowAccum: { value: 0 },
+    uSandAccum: { value: 0 },
+  };
+
+  function applyWeatherSurface(mat, snowStrength = 0.7, sandStrength = 0.7) {
+    mat.customProgramCacheKey = () => 'metazesta-weather-surface-v1';
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSnowAccum = weatherUniforms.uSnowAccum;
+      shader.uniforms.uSandAccum = weatherUniforms.uSandAccum;
+      shader.uniforms.uSnowStrength = { value: snowStrength };
+      shader.uniforms.uSandStrength = { value: sandStrength };
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vWeatherWorldPos;
+varying vec3 vWeatherWorldNormal;`
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+vWeatherWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vWeatherWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uSnowAccum;
+uniform float uSandAccum;
+uniform float uSnowStrength;
+uniform float uSandStrength;
+varying vec3 vWeatherWorldPos;
+varying vec3 vWeatherWorldNormal;
+float weatherHash3(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float weatherNoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(
+      mix(weatherHash3(i), weatherHash3(i + vec3(1.0, 0.0, 0.0)), f.x),
+      mix(weatherHash3(i + vec3(0.0, 1.0, 0.0)), weatherHash3(i + vec3(1.0, 1.0, 0.0)), f.x),
+      f.y
+    ),
+    mix(
+      mix(weatherHash3(i + vec3(0.0, 0.0, 1.0)), weatherHash3(i + vec3(1.0, 0.0, 1.0)), f.x),
+      mix(weatherHash3(i + vec3(0.0, 1.0, 1.0)), weatherHash3(i + vec3(1.0, 1.0, 1.0)), f.x),
+      f.y
+    ),
+    f.z
+  );
+}`
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+float wSnowMask = 0.0;
+float wSandMask = 0.0;
+vec3 wN = normalize(vWeatherWorldNormal);
+if (uSnowAccum > 0.005) {
+  float snA = weatherNoise3(vWeatherWorldPos * 42.0);
+  float snB = weatherNoise3(vWeatherWorldPos * 128.0);
+  float frostTex = snA * 0.52 + snB * 0.48;
+  float upCap = smoothstep(0.42, 0.88, wN.y + (frostTex - 0.5) * 0.18);
+  float frostGrain = smoothstep(0.74, 0.98, snB) * 0.14 * smoothstep(-0.1, 0.5, wN.y);
+  wSnowMask = clamp((upCap * (0.76 + 0.24 * frostTex) + frostGrain) * uSnowAccum * uSnowStrength, 0.0, 0.88);
+  vec3 snowCol = mix(vec3(0.76, 0.84, 0.92), vec3(0.96, 0.985, 1.0), smoothstep(0.32, 0.86, frostTex));
+  diffuseColor.rgb = mix(diffuseColor.rgb, snowCol, wSnowMask);
+}
+if (uSandAccum > 0.005) {
+  float dnA = weatherNoise3(vWeatherWorldPos * 48.0 + vec3(1.4, 0.0, 0.7));
+  float dnB = weatherNoise3(vWeatherWorldPos * 140.0);
+  float gritTex = dnA * 0.50 + dnB * 0.50;
+  float catchZone = smoothstep(0.28, 0.86, max(wN.y * 0.92, wN.x * 0.65) + (gritTex - 0.5) * 0.18);
+  float lowDust = smoothstep(-1.14, -1.58, vWeatherWorldPos.y) * (0.78 + 0.22 * gritTex) * 0.72;
+  float speckles = smoothstep(0.78, 0.98, dnB) * 0.12 * smoothstep(-0.2, 0.5, wN.x);
+  wSandMask = clamp((catchZone * 0.54 * (0.75 + 0.25 * gritTex) + lowDust + speckles) * uSandAccum * uSandStrength, 0.0, 0.82);
+  vec3 sandCol = mix(vec3(0.55, 0.42, 0.28), vec3(0.76, 0.62, 0.44), gritTex);
+  diffuseColor.rgb = mix(diffuseColor.rgb, sandCol, wSandMask);
+}`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+float weatherMatte = clamp(max(wSnowMask, wSandMask), 0.0, 1.0);
+roughnessFactor = mix(roughnessFactor, 0.90, weatherMatte);`
+        );
+    };
+  }
+
   // Fine condensation / rain micro-droplet bump & roughness map
   const wetCanvas = document.createElement('canvas');
   wetCanvas.width = 512;
@@ -301,6 +400,26 @@ export function createMetazestaMaterials(renderer) {
     opacity: 0.52,
   });
 
+  const snowFlakeMat = new THREE.MeshBasicMaterial({
+    color: 0xf4f8ff,
+    transparent: true,
+    opacity: 0.76,
+    depthWrite: false,
+  });
+
+  const sandGrainMat = new THREE.MeshBasicMaterial({
+    color: 0xe3c396,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+  });
+
+  applyWeatherSurface(hatLacquer, 0.92, 0.78);
+  applyWeatherSurface(wool, 0.78, 0.62);
+  applyWeatherSurface(lacquer, 0.58, 0.50);
+  applyWeatherSurface(titanium, 0.52, 0.48);
+  applyWeatherSurface(darkMetal, 0.48, 0.48);
+
   return {
     envMap,
     lacquer,
@@ -313,6 +432,13 @@ export function createMetazestaMaterials(renderer) {
     cavityDark,
     crimsonSeam,
     waterBead,
+    snowFlakeMat,
+    sandGrainMat,
+    setWeatherSurface(wetness, snow = 0, sand = 0) {
+      this.setWetness(wetness, sand);
+      weatherUniforms.uSnowAccum.value = THREE.MathUtils.clamp(snow, 0, 1);
+      weatherUniforms.uSandAccum.value = THREE.MathUtils.clamp(sand, 0, 1);
+    },
     setWetness(wetness, dust = 0) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
       const d = THREE.MathUtils.clamp(dust, 0, 1);
@@ -350,6 +476,8 @@ export function createMetazestaMaterials(renderer) {
         cavityDark,
         crimsonSeam,
         waterBead,
+        snowFlakeMat,
+        sandGrainMat,
       ].forEach((m) => m.dispose());
     },
   };

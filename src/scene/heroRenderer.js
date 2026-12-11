@@ -564,13 +564,15 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     const rawFocus = camera.position.distanceTo(new THREE.Vector3(0, 0.18, 0));
     const focusDist = THREE.MathUtils.clamp(rawFocus * (fullFigure ? 1.25 : 4.2), 5.0, 9.5);
     const wState = weather.update(rawDt, canvas.width, canvas.height, focusDist, reduced, framingBlend);
-    materials.setWetness(wState.rain, wState.sandstorm);
+    materials.setWeatherSurface(wState.rain, wState.snow, wState.sandstorm);
     automaton.setVisorBoost(beamAmount);
     automaton.root.rotation.y = azimuth;
     automaton.update(
       rawDt,
       clockTime,
       wState.rain,
+      wState.snow,
+      wState.sandstorm,
       wState.wind,
       smoothPointerX,
       smoothPointerY,
