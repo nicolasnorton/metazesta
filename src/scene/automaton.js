@@ -251,6 +251,255 @@ export function createAutomaton(THREE_NS, materials) {
   let loaded = false;
   const idleState = { yaw: 0, pitch: 0, roll: 0, activeIdle: 0 };
 
+  // Articulated arm & blaster spindraw rigs (populated on GLB load)
+  const armRigs = { L: null, R: null };
+  const DRAW_BEHAVIOR_NAMES = [
+    'right-quick-draw',
+    'left-double-tap',
+    'dual-sync-salvo',
+    'dual-alternating-fan',
+  ];
+  const drawState = {
+    active: false,
+    behaviorIdx: -1,
+    behaviorName: null,
+    elapsed: 0,
+    duration: 0,
+    shotsFired: 0,
+    lastBehaviorIdx: -1,
+    cooldownUntilIdleSec: 5.0,
+    recoilL: 0,
+    recoilR: 0,
+    visorFlare: 0,
+  };
+  let firedShotKeys = new Set();
+
+  // DL-44 Blaster Bolt & Muzzle Flash VFX pool
+  const vfxGroup = new THREE.Group();
+  root.add(vfxGroup);
+  const boltOuterGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.34, 8);
+  const boltCoreGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.31, 8);
+  const boltOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xff2b16,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const boltCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0cc,
+    transparent: true,
+    opacity: 0.98,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const flashGeo = new THREE.SphereGeometry(0.042, 10, 10);
+  const flashMatL = new THREE.MeshBasicMaterial({
+    color: 0xff6b2b,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const flashMatR = flashMatL.clone();
+  const flashMeshL = new THREE.Mesh(flashGeo, flashMatL);
+  const flashMeshR = new THREE.Mesh(flashGeo, flashMatR);
+  flashMeshL.visible = false;
+  flashMeshR.visible = false;
+  vfxGroup.add(flashMeshL, flashMeshR);
+
+  const muzzleLightL = new THREE.PointLight(0xff441a, 0, 2.2, 2);
+  const muzzleLightR = new THREE.PointLight(0xff441a, 0, 2.2, 2);
+  vfxGroup.add(muzzleLightL, muzzleLightR);
+
+  const activeBolts = [];
+  const UP_Y = new THREE.Vector3(0, 1, 0);
+  const tmpMuzzlePos = new THREE.Vector3();
+  const tmpMuzzleQuat = new THREE.Quaternion();
+  const tmpMuzzleDir = new THREE.Vector3();
+
+  function spawnBlasterShot(side) {
+    const rig = armRigs[side];
+    if (!rig || !rig.muzzleAnchor) return;
+    rig.muzzleAnchor.updateWorldMatrix(true, false);
+    rig.muzzleAnchor.getWorldPosition(tmpMuzzlePos);
+    rig.muzzleAnchor.getWorldQuaternion(tmpMuzzleQuat);
+    // In Blender HolsterRig, barrel points -Z -> Three.js local -Y (0, -1, 0)
+    tmpMuzzleDir.set(0, -1, 0).applyQuaternion(tmpMuzzleQuat).normalize();
+    // Convert world-space muzzle position into vfxGroup (root) local space
+    const localPos = vfxGroup.worldToLocal(tmpMuzzlePos.clone());
+    const rootQuatInv = root.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const localDir = tmpMuzzleDir.clone().applyQuaternion(rootQuatInv).normalize();
+
+    const boltGroup = new THREE.Group();
+    boltGroup.position.copy(localPos);
+    boltGroup.quaternion.setFromUnitVectors(UP_Y, localDir);
+    const outer = new THREE.Mesh(boltOuterGeo, boltOuterMat);
+    const core = new THREE.Mesh(boltCoreGeo, boltCoreMat);
+    boltGroup.add(outer, core);
+    vfxGroup.add(boltGroup);
+    activeBolts.push({
+      group: boltGroup,
+      dir: localDir,
+      age: 0,
+      maxAge: 0.55,
+      speed: 14.5,
+    });
+
+    const flashMesh = side === 'L' ? flashMeshL : flashMeshR;
+    const flashMat = side === 'L' ? flashMatL : flashMatR;
+    const muzzleLight = side === 'L' ? muzzleLightL : muzzleLightR;
+    flashMesh.position.copy(localPos);
+    flashMesh.scale.setScalar(1.1);
+    flashMesh.visible = true;
+    flashMat.opacity = 0.95;
+    muzzleLight.position.copy(localPos);
+    muzzleLight.intensity = 3.2;
+
+    if (side === 'L') drawState.recoilL = 1.0;
+    else drawState.recoilR = 1.0;
+    drawState.visorFlare = 1.0;
+    drawState.shotsFired += 1;
+  }
+
+  function setBlasterDrawn(side, drawn) {
+    const rig = armRigs[side];
+    if (!rig || !rig.blasterRig || rig.drawn === drawn) return;
+    rig.drawn = drawn;
+    if (drawn) {
+      rig.spinPivot.add(rig.blasterRig);
+      rig.blasterRig.position.set(0, -0.044, -0.012);
+      rig.blasterRig.quaternion.identity();
+    } else {
+      rig.holsterRig.add(rig.blasterRig);
+      rig.blasterRig.position.set(0, 0, 0);
+      rig.blasterRig.quaternion.identity();
+      rig.spinPivot.rotation.set(0, 0, 0);
+    }
+  }
+
+  function startDrawBehavior(idx) {
+    if (!loaded) return false;
+    let chosen = idx;
+    if (typeof chosen !== 'number' || chosen < 0 || chosen >= DRAW_BEHAVIOR_NAMES.length) {
+      const candidates = [0, 1, 2, 3].filter((i) => i !== drawState.lastBehaviorIdx);
+      chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    drawState.active = true;
+    drawState.behaviorIdx = chosen;
+    drawState.behaviorName = DRAW_BEHAVIOR_NAMES[chosen];
+    drawState.elapsed = 0;
+    drawState.duration = [3.4, 3.8, 4.0, 4.4][chosen];
+    drawState.shotsFired = 0;
+    drawState.lastBehaviorIdx = chosen;
+    firedShotKeys = new Set();
+    return true;
+  }
+
+  function abortDraw(currentIdleSec = 0) {
+    if (!drawState.active) return;
+    drawState.active = false;
+    drawState.behaviorIdx = -1;
+    drawState.behaviorName = null;
+    drawState.elapsed = 0;
+    setBlasterDrawn('L', false);
+    setBlasterDrawn('R', false);
+    drawState.cooldownUntilIdleSec = Math.max(5.0, currentIdleSec + 5.0);
+  }
+
+  // 4 distinct gunslinger spindraw & shoot behaviors (single-hand & dual-wield)
+  // Pose tuple per arm: [shoulderX, shoulderZ, elbowX, blasterSpinX]
+  const ZERO_ARM = [0, 0, 0, 0];
+  const DRAW_BEHAVIORS = [
+    // 0: Right-Hand Quick Spindraw & Snap Shot
+    {
+      duration: 3.4,
+      shots: [{ t: 1.18, side: 'R' }],
+      frames: [
+        { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.38, bodyY: -0.14, headY: 0.14, headX: 0.04, L: [0.08, -0.06, -0.10, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: true },
+        { t: 1.02, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
+        { t: 1.85, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
+        { t: 2.75, bodyY: -0.10, headY: 0.08, headX: 0.03, L: [0.05, -0.04, -0.08, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: true },
+        { t: 3.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+      ],
+    },
+    // 1: Left-Hand Double-Spin Cross Draw & Double Tap
+    {
+      duration: 3.8,
+      shots: [{ t: 1.32, side: 'L' }, { t: 1.72, side: 'L' }],
+      frames: [
+        { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.40, bodyY: 0.22, headY: -0.18, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.08, 0.06, -0.10, 0], dL: true, dR: false },
+        { t: 1.20, bodyY: 0.16, headY: -0.12, headX: -0.03, L: [-0.46, 0.14, -1.08, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
+        { t: 2.35, bodyY: 0.16, headY: -0.12, headX: -0.04, L: [-0.50, 0.10, -1.04, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
+        { t: 3.15, bodyY: 0.14, headY: -0.10, headX: 0.02, L: [0.12, 0.24, -0.26, Math.PI * 2.0], R: [0.05, 0.04, -0.08, 0], dL: true, dR: false },
+        { t: 3.80, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+      ],
+    },
+    // 2: Dual-Wield Synchronized Spindraw & Double Salvo
+    {
+      duration: 4.0,
+      shots: [
+        { t: 1.32, side: 'L' }, { t: 1.32, side: 'R' },
+        { t: 1.82, side: 'L' }, { t: 1.82, side: 'R' },
+      ],
+      frames: [
+        { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.42, bodyY: 0.00, headY: 0.00, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 1.18, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
+        { t: 2.45, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
+        { t: 3.30, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 4.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+      ],
+    },
+    // 3: Dual-Wield Alternating Cross-Sweep & 4-Shot Fan Volley
+    {
+      duration: 4.4,
+      shots: [
+        { t: 1.38, side: 'R' },
+        { t: 1.68, side: 'L' },
+        { t: 1.98, side: 'R' },
+        { t: 2.28, side: 'L' },
+      ],
+      frames: [
+        { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.42, bodyY: -0.10, headY: 0.08, headX: 0.04, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 1.28, bodyY: -0.18, headY: 0.18, headX: -0.03, L: [-0.30, -0.08, -1.22, Math.PI * 2.0], R: [-0.56, 0.16, -0.96, Math.PI * 3.0], dL: true, dR: true },
+        { t: 1.72, bodyY: 0.18, headY: -0.18, headX: -0.02, L: [-0.52, -0.16, -1.00, Math.PI * 2.0], R: [-0.32, 0.08, -1.20, Math.PI * 3.0], dL: true, dR: true },
+        { t: 2.05, bodyY: -0.16, headY: 0.16, headX: -0.03, L: [-0.32, -0.10, -1.20, Math.PI * 2.0], R: [-0.54, 0.14, -0.98, Math.PI * 3.0], dL: true, dR: true },
+        { t: 2.45, bodyY: 0.14, headY: -0.14, headX: -0.02, L: [-0.48, -0.12, -1.04, Math.PI * 2.0], R: [-0.34, 0.08, -1.16, Math.PI * 3.0], dL: true, dR: true },
+        { t: 3.55, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
+        { t: 4.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+      ],
+    },
+  ];
+
+  function sampleBehavior(behavior, elapsed) {
+    const frames = behavior.frames;
+    let f0 = frames[0];
+    let f1 = frames[frames.length - 1];
+    for (let i = 0; i < frames.length - 1; i++) {
+      if (elapsed >= frames[i].t && elapsed <= frames[i + 1].t) {
+        f0 = frames[i];
+        f1 = frames[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.0001, f1.t - f0.t);
+    const u = THREE.MathUtils.clamp((elapsed - f0.t) / span, 0, 1);
+    const s = u * u * (3 - 2 * u);
+    return {
+      bodyY: THREE.MathUtils.lerp(f0.bodyY, f1.bodyY, s),
+      headY: THREE.MathUtils.lerp(f0.headY, f1.headY, s),
+      headX: THREE.MathUtils.lerp(f0.headX, f1.headX, s),
+      L: [0, 1, 2, 3].map((k) => THREE.MathUtils.lerp(f0.L[k], f1.L[k], s)),
+      R: [0, 1, 2, 3].map((k) => THREE.MathUtils.lerp(f0.R[k], f1.R[k], s)),
+      dL: f0.dL || (s > 0.02 && f1.dL),
+      dR: f0.dR || (s > 0.02 && f1.dR),
+    };
+  }
+
   // Watchful autonomous sentinel waypoints [yaw, pitch, roll] cycled smoothly when idle
   const IDLE_POSES = [
     [0.0, 0.018, 0.0],
@@ -262,7 +511,7 @@ export function createAutomaton(THREE_NS, materials) {
   ];
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=28', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=29', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -315,6 +564,98 @@ export function createAutomaton(THREE_NS, materials) {
       cloakMesh = cloak;
     }
 
+    // Build articulated arm & blaster spindraw rigs
+    glbRoot.updateMatrixWorld(true);
+    for (const [sideNum, s] of [[-1, 'L'], [1, 'R']]) {
+      const shoulderPivot = new THREE.Group();
+      shoulderPivot.name = `ShoulderPivot_${s}`;
+      shoulderPivot.position.set(sideNum * 0.208, -0.128, 0);
+      glbRoot.add(shoulderPivot);
+      shoulderPivot.updateMatrixWorld(true);
+
+      const upperNames = [
+        `ShoulderBall_${s}`,
+        `Deltoid_${s}_0`,
+        `Deltoid_${s}_1`,
+        `Deltoid_${s}_2`,
+        `ShoulderRail_${s}`,
+        `HumerusCore_${s}`,
+        `BicepShell_${s}`,
+        `TricepShell_${s}`,
+        `BicepPiston_${s}`,
+        `UpperCoatSleeve_${s}`,
+      ];
+      for (const n of upperNames) {
+        const obj = glbRoot.getObjectByName(n);
+        if (obj) shoulderPivot.attach(obj);
+      }
+
+      const elbowPivot = new THREE.Group();
+      elbowPivot.name = `ElbowPivot_${s}`;
+      elbowPivot.position.set(sideNum * 0.304, -0.385, -0.012);
+      glbRoot.add(elbowPivot);
+      elbowPivot.updateMatrixWorld(true);
+      shoulderPivot.attach(elbowPivot);
+
+      const forearmNames = [
+        `ElbowHub_${s}`,
+        `ElbowPin_${s}`,
+        `ElbowGuard_${s}`,
+        `ForearmCore_${s}`,
+        `VambraceOuter_${s}`,
+        `VambraceInner_${s}`,
+        `ForearmRivet_${s}_0`,
+        `ForearmRivet_${s}_1`,
+        `ForearmRivet_${s}_2`,
+        `ForearmCoatSleeve_${s}`,
+        `CuffStrap_${s}`,
+        `WristClamp_${s}`,
+        `WristCuff_${s}`,
+      ];
+      for (const n of forearmNames) {
+        const obj = glbRoot.getObjectByName(n);
+        if (obj) elbowPivot.attach(obj);
+      }
+
+      const wristPivot = new THREE.Group();
+      wristPivot.name = `WristPivot_${s}`;
+      wristPivot.position.set(sideNum * 0.324, -0.674, 0.075);
+      glbRoot.add(wristPivot);
+      wristPivot.updateMatrixWorld(true);
+      elbowPivot.attach(wristPivot);
+
+      const handNames = [
+        `WristBall_${s}`,
+        `WristRod_${s}_0`,
+        `WristRod_${s}_1`,
+        `WristRod_${s}_2`,
+        `Hand_${s}`,
+      ];
+      for (const n of handNames) {
+        const obj = glbRoot.getObjectByName(n);
+        if (obj) wristPivot.attach(obj);
+      }
+
+      const spinPivot = new THREE.Group();
+      spinPivot.name = `BlasterSpinPivot_${s}`;
+      spinPivot.position.set(sideNum * -0.008, -0.056, 0.016);
+      const handObj = glbRoot.getObjectByName(`Hand_${s}`);
+      if (handObj) handObj.add(spinPivot);
+      else wristPivot.add(spinPivot);
+
+      armRigs[s] = {
+        side: sideNum,
+        shoulderPivot,
+        elbowPivot,
+        wristPivot,
+        spinPivot,
+        holsterRig: glbRoot.getObjectByName(`HolsterRig_${s}`),
+        blasterRig: glbRoot.getObjectByName(`BlasterRig_${s}`),
+        muzzleAnchor: glbRoot.getObjectByName(`MuzzleAnchor_${s}`),
+        drawn: false,
+      };
+    }
+
     loaded = true;
   });
 
@@ -343,7 +684,7 @@ export function createAutomaton(THREE_NS, materials) {
       shadowUniforms.uWetness.value = THREE.MathUtils.clamp(wetness, 0, 1);
     },
     setVisorBoost(boost) {
-      const b = THREE.MathUtils.clamp(boost, 0, 1);
+      const b = THREE.MathUtils.clamp(boost + drawState.visorFlare * 0.65, 0, 1);
       visorLight.intensity = 0.018 + b * 0.09;
       if (materials.visorEmissive.uniforms?.uBoost) {
         materials.visorEmissive.uniforms.uBoost.value = b;
@@ -353,7 +694,106 @@ export function createAutomaton(THREE_NS, materials) {
     getIdleState() {
       return { ...idleState };
     },
-    update(dt, time, rainAmount, snowAmount, sandAmount, wind, yaw, pitch, scanTurn, idleWeight = 0) {
+    triggerDraw(behaviorIndex) {
+      return startDrawBehavior(behaviorIndex);
+    },
+    getDrawState() {
+      return {
+        active: drawState.active,
+        behaviorIdx: drawState.behaviorIdx,
+        behaviorName: drawState.behaviorName,
+        elapsed: drawState.elapsed,
+        duration: drawState.duration,
+        shotsFired: drawState.shotsFired,
+        activeBolts: activeBolts.length,
+        drawnL: Boolean(armRigs.L?.drawn),
+        drawnR: Boolean(armRigs.R?.drawn),
+      };
+    },
+    update(dt, time, rainAmount, snowAmount, sandAmount, wind, yaw, pitch, scanTurn, idleWeight = 0, fullFigureIdleSec = 0, canAutoDraw = false, canContinueDraw = canAutoDraw) {
+      // Decay blaster recoil, visor flare, muzzle flashes & advance flying bolts
+      drawState.recoilL *= Math.exp(-dt * 14);
+      drawState.recoilR *= Math.exp(-dt * 14);
+      drawState.visorFlare *= Math.exp(-dt * 12);
+      if (flashMeshL.visible) {
+        flashMatL.opacity = Math.max(0, flashMatL.opacity - dt * 7.5);
+        flashMeshL.scale.addScalar(dt * 5.0);
+        muzzleLightL.intensity *= Math.exp(-dt * 24);
+        if (flashMatL.opacity <= 0.01) {
+          flashMeshL.visible = false;
+          muzzleLightL.intensity = 0;
+        }
+      }
+      if (flashMeshR.visible) {
+        flashMatR.opacity = Math.max(0, flashMatR.opacity - dt * 7.5);
+        flashMeshR.scale.addScalar(dt * 5.0);
+        muzzleLightR.intensity *= Math.exp(-dt * 24);
+        if (flashMatR.opacity <= 0.01) {
+          flashMeshR.visible = false;
+          muzzleLightR.intensity = 0;
+        }
+      }
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const b = activeBolts[i];
+        b.age += dt;
+        b.group.position.addScaledVector(b.dir, b.speed * dt);
+        const fade = Math.max(0, 1 - b.age / b.maxAge);
+        b.group.scale.set(fade, 1, fade);
+        if (b.age >= b.maxAge) {
+          vfxGroup.remove(b.group);
+          activeBolts.splice(i, 1);
+        }
+      }
+
+      // Autonomous Full-Figure Spindraw & Shoot trigger after >5s idle
+      if (!canContinueDraw) {
+        if (drawState.active) abortDraw(fullFigureIdleSec);
+        drawState.cooldownUntilIdleSec = 5.0;
+      } else if (!drawState.active && canAutoDraw && fullFigureIdleSec >= drawState.cooldownUntilIdleSec) {
+        startDrawBehavior();
+      }
+
+      let drawPose = null;
+      if (drawState.active) {
+        const behavior = DRAW_BEHAVIORS[drawState.behaviorIdx];
+        drawState.elapsed += dt;
+        drawPose = sampleBehavior(behavior, Math.min(drawState.elapsed, behavior.duration));
+        setBlasterDrawn('L', drawPose.dL);
+        setBlasterDrawn('R', drawPose.dR);
+        behavior.shots.forEach((shot, si) => {
+          if (drawState.elapsed >= shot.t && !firedShotKeys.has(si)) {
+            firedShotKeys.add(si);
+            spawnBlasterShot(shot.side);
+          }
+        });
+        if (drawState.elapsed >= behavior.duration) {
+          drawState.active = false;
+          drawState.behaviorIdx = -1;
+          drawState.behaviorName = null;
+          setBlasterDrawn('L', false);
+          setBlasterDrawn('R', false);
+          drawState.cooldownUntilIdleSec = fullFigureIdleSec + 5.5 + Math.random() * 4.0;
+          drawPose = null;
+        }
+      }
+
+      // Apply arm & spin rotations
+      for (const s of ['L', 'R']) {
+        const rig = armRigs[s];
+        if (!rig) continue;
+        const p = drawPose ? drawPose[s] : ZERO_ARM;
+        const recoil = s === 'L' ? drawState.recoilL : drawState.recoilR;
+        const armDamp = drawPose ? Math.min(1, dt * 18) : Math.min(1, dt * 10);
+        const targetShX = p[0] - recoil * 0.08;
+        const targetShZ = p[1];
+        const targetElbX = p[2] - recoil * 0.18;
+        rig.shoulderPivot.rotation.x += (targetShX - rig.shoulderPivot.rotation.x) * armDamp;
+        rig.shoulderPivot.rotation.z += (targetShZ - rig.shoulderPivot.rotation.z) * armDamp;
+        rig.elbowPivot.rotation.x += (targetElbX - rig.elbowPivot.rotation.x) * armDamp;
+        rig.wristPivot.rotation.x += (-recoil * 0.24 - rig.wristPivot.rotation.x) * armDamp;
+        rig.spinPivot.rotation.x = p[3];
+      }
+
       // Quintic waypoint-driven autonomous sentinel head scan when pointer is idle
       const segDur = 3.0;
       const totalPoses = IDLE_POSES.length;
@@ -371,22 +811,23 @@ export function createAutomaton(THREE_NS, materials) {
       const idleRoll = THREE.MathUtils.lerp(p0[2], p1[2], ease) + Math.cos(time * 1.65) * 0.006;
 
       const scanSuppress = 1.0 - Math.min(1.0, Math.abs(scanTurn) * 2.5);
-      const activeIdle = idleWeight * scanSuppress;
+      const activeIdle = drawPose ? 0 : idleWeight * scanSuppress;
       idleState.yaw = idleYaw;
       idleState.pitch = idlePitch;
       idleState.roll = idleRoll;
       idleState.activeIdle = activeIdle;
 
-      // Follow mouse in every direction + blend smooth autonomous sentinel scan when idle
+      // Follow mouse in every direction + blend autonomous sentinel scan or gunslinger draw
       const damp = Math.min(1, dt * 8);
-      const targetHeadY = yaw * 0.42 + idleYaw * activeIdle - scanTurn * 0.30;
-      const targetHeadX = -pitch * 0.25 - idlePitch * activeIdle;
+      const targetHeadY = drawPose ? drawPose.headY : yaw * 0.42 + idleYaw * activeIdle - scanTurn * 0.30;
+      const targetHeadX = drawPose ? drawPose.headX : -pitch * 0.25 - idlePitch * activeIdle;
       const targetHeadZ = idleRoll * activeIdle;
       headPivot.rotation.y += (targetHeadY - headPivot.rotation.y) * damp;
       headPivot.rotation.x += (targetHeadX - headPivot.rotation.x) * damp;
       headPivot.rotation.z += (targetHeadZ - headPivot.rotation.z) * damp;
 
-      figureGroup.rotation.y += (yaw * 0.14 + idleYaw * activeIdle * 0.24 - figureGroup.rotation.y) * damp;
+      const targetBodyY = drawPose ? drawPose.bodyY : yaw * 0.14 + idleYaw * activeIdle * 0.24;
+      figureGroup.rotation.y += (targetBodyY - figureGroup.rotation.y) * damp;
       figureGroup.rotation.x += (-pitch * 0.055 - figureGroup.rotation.x) * damp;
       figureGroup.position.y = Math.sin(time * 1.35) * 0.0032 * scanSuppress;
 
@@ -460,6 +901,13 @@ export function createAutomaton(THREE_NS, materials) {
       dripGeo.dispose();
       snowFlakeGeo.dispose();
       sandPlumeGeo.dispose();
+      boltOuterGeo.dispose();
+      boltCoreGeo.dispose();
+      boltOuterMat.dispose();
+      boltCoreMat.dispose();
+      flashGeo.dispose();
+      flashMatL.dispose();
+      flashMatR.dispose();
       groundShadow.geometry.dispose();
       shadowMat.dispose();
       hologramMat.dispose();

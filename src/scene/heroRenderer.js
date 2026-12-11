@@ -482,6 +482,10 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     forceIdle: (sec = 5) => {
       lastPointerMoveAt = performance.now() - sec * 1000;
     },
+    triggerDraw: (idx) => automaton.triggerDraw(idx),
+    getDrawState: () => automaton.getDrawState(),
+    triggerDraw: (idx) => automaton.triggerDraw(idx),
+    getDrawState: () => automaton.getDrawState(),
     setCameraOverride: (pos, target) => {
       cameraOverride = { pos, target };
     },
@@ -566,6 +570,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     holoAzimuth += (targetHoloAzimuth - holoAzimuth) * damp;
 
     // Picker vs Optical Scan choreography (active in BOTH Portrait & Full Figure modes)
+    const isDrawing = automaton.getDrawState().active;
     let pose = null;
     let currentPickerPose = null;
     if (pickerOpen) {
@@ -575,7 +580,7 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
       pose = cycle.tick(rawDt, true, reduced, false); // blocked while picker open
     } else {
       uniforms.pickerReveal.value = 0;
-      const blocked = Math.abs(framingBlend - targetBlend) > 0.12;
+      const blocked = Math.abs(framingBlend - targetBlend) > 0.12 || isDrawing;
       pose = cycle.tick(rawDt, blocked, reduced, scanHeld);
     }
 
@@ -592,6 +597,13 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     automaton.setGroundLight(wState.keyDir, wState.rain);
     automaton.setVisorBoost(beamAmount);
     automaton.root.rotation.y = azimuth;
+    const canContinueDraw =
+      fullFigure &&
+      framingBlend > 0.85 &&
+      !pickerOpen &&
+      !scanHeld &&
+      !reduced;
+    const canAutoDraw = canContinueDraw && !(activePose && activePose.beam > 0.05);
     automaton.update(
       rawDt,
       clockTime,
@@ -602,7 +614,10 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
       smoothPointerX,
       smoothPointerY,
       scanTurn,
-      idleWeight
+      idleWeight,
+      idleSec,
+      canAutoDraw,
+      canContinueDraw
     );
 
     // Update matrices and project eye emitters to bottom-left CSS pixels
@@ -734,6 +749,10 @@ export function createHeroRenderer(coverEl, canvas, controls, onStateChange) {
     forceIdle: (sec = 5) => {
       lastPointerMoveAt = performance.now() - sec * 1000;
     },
+    triggerDraw: (idx) => automaton.triggerDraw(idx),
+    getDrawState: () => automaton.getDrawState(),
+    triggerDraw: (idx) => automaton.triggerDraw(idx),
+    getDrawState: () => automaton.getDrawState(),
     setCameraOverride: (pos, target) => {
       cameraOverride = { pos, target };
     },

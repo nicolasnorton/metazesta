@@ -937,36 +937,44 @@ def build_ryujin():
             btn.data.materials.append(mat_dark)
             btn.parent = root
 
-    # 2. Real Tailored Coat Sleeves (tucked deep beneath DusterCapelet -> lean athletic arm -> cuff strap)
+    # 2. Real Tailored Coat Sleeves (split at elbow into UpperCoatSleeve & ForearmCoatSleeve for clean elbow articulation)
     for side, sname in [(-1, "L"), (1, "R")]:
-        bm_slv = bmesh.new()
-        def sleeve_fn(u, v, sd=side):
+        def sleeve_pt(u, v_full, sd=side):
             ang = u * math.pi * 2.0
-            if v < 0.52:
-                t = v / 0.52
+            if v_full < 0.52:
+                t = v_full / 0.52
                 sh_arc = math.pow(min(1.0, t / 0.35), 0.72) if t < 0.35 else 1.0
                 cx = sd * (0.198 + 0.048 * sh_arc + 0.058 * t)
                 cy = 0.002 + 0.010 * t
                 cz = -0.100 - 0.285 * math.pow(t, 0.94)
                 r_base = 0.070 * (1.0 - t) + 0.056 * t
             else:
-                t = (v - 0.52) / 0.48
+                t = (v_full - 0.52) / 0.48
                 cx = sd * (0.304 + 0.020 * t)
                 cy = 0.012 - 0.080 * t
                 cz = -0.385 - 0.250 * t
                 r_base = 0.058 * (1.0 - t) + 0.044 * t
-            cuff_bump = 0.0042 * math.exp(-(((v - 0.96) / 0.03) ** 2))
-            elbow_ripple = 0.0050 * math.exp(-(((v - 0.50) / 0.11) ** 2)) * math.sin(v * 64.0) * (0.4 + 0.6 * max(0.0, -math.sin(ang)))
-            long_fold = (0.0028 * math.sin(ang * 4.0 + v * 5.0) + 0.0018 * math.sin(ang * 7.0 - v * 3.5)) * math.sin(v * math.pi)
+            cuff_bump = 0.0042 * math.exp(-(((v_full - 0.96) / 0.03) ** 2))
+            elbow_ripple = 0.0050 * math.exp(-(((v_full - 0.50) / 0.11) ** 2)) * math.sin(v_full * 64.0) * (0.4 + 0.6 * max(0.0, -math.sin(ang)))
+            long_fold = (0.0028 * math.sin(ang * 4.0 + v_full * 5.0) + 0.0018 * math.sin(ang * 7.0 - v_full * 3.5)) * math.sin(v_full * math.pi)
             rr = r_base + cuff_bump + elbow_ripple + long_fold
             return (cx + math.cos(ang) * rr * 0.98, cy + math.sin(ang) * rr * 1.03, cz)
 
-        create_lofted_grid(bm_slv, 36, 24, sleeve_fn, closed_u=True)
-        bmesh.ops.recalc_face_normals(bm_slv, faces=bm_slv.faces[:])
-        slv_obj = make_obj(f"CoatSleeve_{sname}", bm_slv, mat_wool, parent=root)
-        sol_slv = slv_obj.modifiers.new("Solidify", "SOLIDIFY")
-        sol_slv.thickness = 0.0062
-        sol_slv.offset = -1.0
+        bm_uslv = bmesh.new()
+        create_lofted_grid(bm_uslv, 20, 24, lambda u, v: sleeve_pt(u, v * 0.54), closed_u=True)
+        bmesh.ops.recalc_face_normals(bm_uslv, faces=bm_uslv.faces[:])
+        uslv_obj = make_obj(f"UpperCoatSleeve_{sname}", bm_uslv, mat_wool, parent=root)
+        sol_uslv = uslv_obj.modifiers.new("Solidify", "SOLIDIFY")
+        sol_uslv.thickness = 0.0062
+        sol_uslv.offset = -1.0
+
+        bm_fslv = bmesh.new()
+        create_lofted_grid(bm_fslv, 20, 24, lambda u, v: sleeve_pt(u, 0.48 + v * 0.52), closed_u=True)
+        bmesh.ops.recalc_face_normals(bm_fslv, faces=bm_fslv.faces[:])
+        fslv_obj = make_obj(f"ForearmCoatSleeve_{sname}", bm_fslv, mat_wool, parent=root)
+        sol_fslv = fslv_obj.modifiers.new("Solidify", "SOLIDIFY")
+        sol_fslv.thickness = 0.0062
+        sol_fslv.offset = -1.0
 
         # Tailored cuff strap ring & dark metal snap
         bpy.ops.mesh.primitive_torus_add(
@@ -1687,7 +1695,9 @@ def build_ryujin():
         hstrap.data.materials.append(mat_titanium)
         hstrap.parent = holster_rig
 
-        build_dl44_blaster(side, sname, holster_rig)
+        blaster_rig = make_empty(f"BlasterRig_{sname}", (0.0, 0.0, 0.0), parent=holster_rig)
+        build_dl44_blaster(side, sname, blaster_rig)
+        make_empty(f"MuzzleAnchor_{sname}", (0.0, -0.004, -0.158), parent=blaster_rig)
 
     # Tightened mechanical pelvis housing bridging slim belt to hip joints
     bm_pel = bmesh.new()
