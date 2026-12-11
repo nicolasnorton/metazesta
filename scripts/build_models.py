@@ -961,7 +961,7 @@ def build_ryujin():
             return (cx + math.cos(ang) * rr * 0.98, cy + math.sin(ang) * rr * 1.03, cz)
 
         bm_uslv = bmesh.new()
-        create_lofted_grid(bm_uslv, 20, 24, lambda u, v: sleeve_pt(u, v * 0.54), closed_u=True)
+        create_lofted_grid(bm_uslv, 20, 24, lambda u, v: sleeve_pt(u, v * 0.56), closed_u=True)
         bmesh.ops.recalc_face_normals(bm_uslv, faces=bm_uslv.faces[:])
         uslv_obj = make_obj(f"UpperCoatSleeve_{sname}", bm_uslv, mat_wool, parent=root)
         sol_uslv = uslv_obj.modifiers.new("Solidify", "SOLIDIFY")
@@ -969,12 +969,24 @@ def build_ryujin():
         sol_uslv.offset = -1.0
 
         bm_fslv = bmesh.new()
-        create_lofted_grid(bm_fslv, 20, 24, lambda u, v: sleeve_pt(u, 0.48 + v * 0.52), closed_u=True)
+        create_lofted_grid(bm_fslv, 20, 24, lambda u, v: sleeve_pt(u, 0.44 + v * 0.56), closed_u=True)
         bmesh.ops.recalc_face_normals(bm_fslv, faces=bm_fslv.faces[:])
         fslv_obj = make_obj(f"ForearmCoatSleeve_{sname}", bm_fslv, mat_wool, parent=root)
         sol_fslv = fslv_obj.modifiers.new("Solidify", "SOLIDIFY")
         sol_fslv.thickness = 0.0062
         sol_fslv.offset = -1.0
+
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=18, ring_count=12, radius=0.056,
+            location=(side * 0.304, 0.012, -0.385),
+        )
+        ecap = bpy.context.active_object
+        ecap.name = f"ElbowSleeveBall_{sname}"
+        ecap.scale = (0.98, 1.04, 1.05)
+        ecap.data.materials.append(mat_wool)
+        for p in ecap.data.polygons:
+            p.use_smooth = True
+        ecap.parent = root
 
         # Tailored cuff strap ring & dark metal snap
         bpy.ops.mesh.primitive_torus_add(
@@ -1436,9 +1448,9 @@ def build_ryujin():
             cell_idx += 1
 
     def build_dl44_blaster(side, sname, rig_parent):
-        """Detailed Han Solo DL-44 Heavy Blaster inside HolsterRig (barrel -Z, grip +Z/+Y, outer scope +side*X)."""
-        # 1. Angular Mauser C96 Receiver + Forward Magazine Box + Side Greeble Plate
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.008, 0.015))
+        """Detailed Han Solo DL-44 Heavy Blaster inside HolsterRig (barrel -Z, grip +Z/+Y, mag/trigger +Y underside, outer scope +side*X)."""
+        # 1. Angular Mauser C96 Receiver + Underside Magazine Box + Side Greeble Plate
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.006, 0.015))
         rec = bpy.context.active_object
         rec.name = f"BlasterReceiver_{sname}"
         rec.scale = (0.025, 0.044, 0.092)
@@ -1446,7 +1458,7 @@ def build_ryujin():
         add_solidify_bevel_subsurf(rec, thickness=0, bevel=0.0028, subsurf=0)
         rec.parent = rig_parent
 
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.034, 0.016))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.024, -0.008))
         mag = bpy.context.active_object
         mag.name = f"BlasterMagBox_{sname}"
         mag.scale = (0.021, 0.026, 0.042)
@@ -1454,23 +1466,23 @@ def build_ryujin():
         add_solidify_bevel_subsurf(mag, thickness=0, bevel=0.0024, subsurf=0)
         mag.parent = rig_parent
 
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.048, 0.016))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.038, -0.008))
         mplate = bpy.context.active_object
         mplate.name = f"BlasterMagPlate_{sname}"
         mplate.scale = (0.023, 0.006, 0.044)
         mplate.data.materials.append(mat_titanium)
         mplate.parent = rig_parent
 
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 0.013, -0.008, 0.020))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 0.013, -0.006, 0.020))
         gplate = bpy.context.active_object
         gplate.name = f"BlasterGreeble_{sname}"
         gplate.scale = (0.004, 0.026, 0.056)
         gplate.data.materials.append(mat_dark)
         gplate.parent = rig_parent
 
-        # Rear cocked hammer spur + trigger guard + curved trigger
+        # Rear cocked hammer spur + underside trigger guard + curved trigger
         bpy.ops.mesh.primitive_cube_add(
-            size=1.0, location=(0.0, 0.018, 0.056), rotation=(math.radians(32), 0, 0)
+            size=1.0, location=(0.0, -0.014, 0.058), rotation=(math.radians(-28), 0, 0)
         )
         ham = bpy.context.active_object
         ham.name = f"BlasterHammer_{sname}"
@@ -1481,7 +1493,7 @@ def build_ryujin():
         bpy.ops.mesh.primitive_torus_add(
             major_radius=0.016, minor_radius=0.0032,
             major_segments=16, minor_segments=8,
-            location=(0.0, -0.012, 0.044),
+            location=(0.0, 0.020, 0.026),
             rotation=(0, math.pi * 0.5, 0),
         )
         tguard = bpy.context.active_object
@@ -1490,7 +1502,7 @@ def build_ryujin():
         tguard.parent = rig_parent
 
         bpy.ops.mesh.primitive_cube_add(
-            size=1.0, location=(0.0, -0.008, 0.046), rotation=(math.radians(-24), 0, 0)
+            size=1.0, location=(0.0, 0.018, 0.026), rotation=(math.radians(24), 0, 0)
         )
         trig = bpy.context.active_object
         trig.name = f"BlasterTrigger_{sname}"
@@ -1676,9 +1688,8 @@ def build_ryujin():
             a = u * math.pi * 2.0
             zz = 0.044 - v * 0.128
             rx = 0.022 * (1.0 - 0.28 * v)
-            ry = 0.036 * (1.0 - 0.36 * v)
-            # Carve open-top cutaway slot around outer side so scope mounts clear cleanly
-            cy = -0.010 * (1.0 - v * 0.5)
+            ry = 0.040 * (1.0 - 0.36 * v)
+            cy = 0.008 * (1.0 - v * 0.5)
             return (math.cos(a) * rx, cy + math.sin(a) * ry, zz)
         create_lofted_grid(bm_scab, 10, 22, scabbard_fn, closed_u=True)
         scab_obj = make_obj(f"HolsterBody_{sname}", bm_scab, mat_lacquer, parent=holster_rig)
@@ -1687,7 +1698,7 @@ def build_ryujin():
         bpy.ops.mesh.primitive_torus_add(
             major_radius=0.026, minor_radius=0.0038,
             major_segments=22, minor_segments=8,
-            location=(0.0, -0.010, 0.030),
+            location=(0.0, 0.008, 0.024),
         )
         hstrap = bpy.context.active_object
         hstrap.name = f"HolsterStrap_{sname}"

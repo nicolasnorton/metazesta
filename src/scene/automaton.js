@@ -384,12 +384,12 @@ export function createAutomaton(THREE_NS, materials) {
     rig.drawn = drawn;
     if (drawn) {
       rig.spinPivot.add(rig.blasterRig);
-      rig.blasterRig.position.set(0, -0.044, -0.012);
-      rig.blasterRig.quaternion.identity();
+      rig.blasterRig.position.set(0, -0.058, 0.068);
+      rig.blasterRig.rotation.set(-0.48, 0, 0);
     } else {
       rig.holsterRig.add(rig.blasterRig);
       rig.blasterRig.position.set(0, 0, 0);
-      rig.blasterRig.quaternion.identity();
+      rig.blasterRig.rotation.set(0, 0, 0);
       rig.spinPivot.rotation.set(0, 0, 0);
     }
   }
@@ -405,7 +405,7 @@ export function createAutomaton(THREE_NS, materials) {
     drawState.behaviorIdx = chosen;
     drawState.behaviorName = DRAW_BEHAVIOR_NAMES[chosen];
     drawState.elapsed = 0;
-    drawState.duration = [3.4, 3.8, 4.0, 4.4][chosen];
+    drawState.duration = DRAW_BEHAVIORS[chosen].duration;
     drawState.shotsFired = 0;
     drawState.lastBehaviorIdx = chosen;
     firedShotKeys = new Set();
@@ -425,68 +425,69 @@ export function createAutomaton(THREE_NS, materials) {
 
   // 4 distinct gunslinger spindraw & shoot behaviors (single-hand & dual-wield)
   // Pose tuple per arm: [shoulderX, shoulderZ, elbowX, blasterSpinX]
+  // All firing keyframes use even multiples of PI (2*PI or 4*PI) and natural bent-elbow gunfighter posture.
   const ZERO_ARM = [0, 0, 0, 0];
   const DRAW_BEHAVIORS = [
     // 0: Right-Hand Quick Spindraw & Snap Shot
     {
-      duration: 3.4,
-      shots: [{ t: 1.18, side: 'R' }],
+      duration: 3.5,
+      shots: [{ t: 1.25, side: 'R' }],
       frames: [
         { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
-        { t: 0.38, bodyY: -0.14, headY: 0.14, headX: 0.04, L: [0.08, -0.06, -0.10, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: true },
-        { t: 1.02, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
-        { t: 1.85, bodyY: -0.06, headY: 0.06, headX: -0.02, L: [0.10, -0.08, -0.18, 0], R: [-0.36, 0.08, -1.16, Math.PI * 2.0], dL: false, dR: true },
-        { t: 2.75, bodyY: -0.10, headY: 0.08, headX: 0.03, L: [0.05, -0.04, -0.08, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
-        { t: 3.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.36, bodyY: -0.14, headY: 0.14, headX: 0.04, L: [0.06, -0.06, -0.10, 0], R: [0.10, -0.22, -0.22, 0], dL: false, dR: true },
+        { t: 0.98, bodyY: -0.06, headY: 0.06, headX: 0.00, L: [0.06, -0.06, -0.16, 0], R: [-0.22, 0.03, -0.78, Math.PI * 2.0], dL: false, dR: true },
+        { t: 1.90, bodyY: -0.06, headY: 0.06, headX: 0.00, L: [0.06, -0.06, -0.16, 0], R: [-0.22, 0.03, -0.78, Math.PI * 2.0], dL: false, dR: true },
+        { t: 2.82, bodyY: -0.10, headY: 0.08, headX: 0.03, L: [0.04, -0.04, -0.08, 0], R: [0.10, -0.22, -0.22, 0], dL: false, dR: false },
+        { t: 3.50, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
     // 1: Left-Hand Double-Spin Cross Draw & Double Tap
     {
-      duration: 3.8,
-      shots: [{ t: 1.32, side: 'L' }, { t: 1.72, side: 'L' }],
+      duration: 3.9,
+      shots: [{ t: 1.38, side: 'L' }, { t: 1.78, side: 'L' }],
       frames: [
         { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
-        { t: 0.40, bodyY: 0.22, headY: -0.18, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.08, 0.06, -0.10, 0], dL: true, dR: false },
-        { t: 1.20, bodyY: 0.16, headY: -0.12, headX: -0.03, L: [-0.46, 0.14, -1.08, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
-        { t: 2.35, bodyY: 0.16, headY: -0.12, headX: -0.04, L: [-0.50, 0.10, -1.04, Math.PI * 4.0], R: [0.10, 0.08, -0.16, 0], dL: true, dR: false },
-        { t: 3.15, bodyY: 0.14, headY: -0.10, headX: 0.02, L: [0.12, 0.24, -0.26, Math.PI * 2.0], R: [0.05, 0.04, -0.08, 0], dL: false, dR: false },
-        { t: 3.80, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.38, bodyY: 0.22, headY: -0.18, headX: 0.05, L: [0.10, 0.22, -0.22, 0], R: [0.06, 0.06, -0.10, 0], dL: true, dR: false },
+        { t: 1.12, bodyY: 0.16, headY: -0.14, headX: 0.00, L: [-0.24, 0.06, -0.76, Math.PI * 4.0], R: [0.06, 0.06, -0.16, 0], dL: true, dR: false },
+        { t: 2.40, bodyY: 0.16, headY: -0.14, headX: -0.01, L: [-0.26, 0.04, -0.74, Math.PI * 4.0], R: [0.06, 0.06, -0.16, 0], dL: true, dR: false },
+        { t: 3.22, bodyY: 0.14, headY: -0.10, headX: 0.02, L: [0.10, 0.22, -0.22, Math.PI * 2.0], R: [0.04, 0.04, -0.08, 0], dL: false, dR: false },
+        { t: 3.90, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
     // 2: Dual-Wield Synchronized Spindraw & Double Salvo
     {
-      duration: 4.0,
+      duration: 4.1,
       shots: [
-        { t: 1.32, side: 'L' }, { t: 1.32, side: 'R' },
-        { t: 1.82, side: 'L' }, { t: 1.82, side: 'R' },
+        { t: 1.38, side: 'L' }, { t: 1.38, side: 'R' },
+        { t: 1.88, side: 'L' }, { t: 1.88, side: 'R' },
       ],
       frames: [
         { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
-        { t: 0.42, bodyY: 0.00, headY: 0.00, headX: 0.05, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
-        { t: 1.18, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
-        { t: 2.45, bodyY: 0.00, headY: 0.00, headX: -0.02, L: [-0.38, -0.14, -1.15, Math.PI * 2.0], R: [-0.38, 0.14, -1.15, Math.PI * 2.0], dL: true, dR: true },
-        { t: 3.30, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
-        { t: 4.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.40, bodyY: 0.00, headY: 0.00, headX: 0.05, L: [0.10, 0.22, -0.22, 0], R: [0.10, -0.22, -0.22, 0], dL: true, dR: true },
+        { t: 1.12, bodyY: 0.00, headY: 0.00, headX: 0.00, L: [-0.22, -0.04, -0.78, Math.PI * 2.0], R: [-0.22, 0.04, -0.78, Math.PI * 2.0], dL: true, dR: true },
+        { t: 2.50, bodyY: 0.00, headY: 0.00, headX: 0.00, L: [-0.22, -0.04, -0.78, Math.PI * 2.0], R: [-0.22, 0.04, -0.78, Math.PI * 2.0], dL: true, dR: true },
+        { t: 3.38, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.10, 0.22, -0.22, 0], R: [0.10, -0.22, -0.22, 0], dL: false, dR: false },
+        { t: 4.10, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
     // 3: Dual-Wield Alternating Cross-Sweep & 4-Shot Fan Volley
     {
-      duration: 4.4,
+      duration: 4.5,
       shots: [
-        { t: 1.38, side: 'R' },
-        { t: 1.68, side: 'L' },
-        { t: 1.98, side: 'R' },
-        { t: 2.28, side: 'L' },
+        { t: 1.42, side: 'R' },
+        { t: 1.74, side: 'L' },
+        { t: 2.06, side: 'R' },
+        { t: 2.38, side: 'L' },
       ],
       frames: [
         { t: 0.00, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
-        { t: 0.42, bodyY: -0.10, headY: 0.08, headX: 0.04, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: true, dR: true },
-        { t: 1.28, bodyY: -0.18, headY: 0.18, headX: -0.03, L: [-0.30, -0.08, -1.22, Math.PI * 2.0], R: [-0.56, 0.16, -0.96, Math.PI * 3.0], dL: true, dR: true },
-        { t: 1.72, bodyY: 0.18, headY: -0.18, headX: -0.02, L: [-0.52, -0.16, -1.00, Math.PI * 2.0], R: [-0.32, 0.08, -1.20, Math.PI * 3.0], dL: true, dR: true },
-        { t: 2.05, bodyY: -0.16, headY: 0.16, headX: -0.03, L: [-0.32, -0.10, -1.20, Math.PI * 2.0], R: [-0.54, 0.14, -0.98, Math.PI * 3.0], dL: true, dR: true },
-        { t: 2.45, bodyY: 0.14, headY: -0.14, headX: -0.02, L: [-0.48, -0.12, -1.04, Math.PI * 2.0], R: [-0.34, 0.08, -1.16, Math.PI * 3.0], dL: true, dR: true },
-        { t: 3.55, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.12, 0.24, -0.26, 0], R: [0.12, -0.24, -0.26, 0], dL: false, dR: false },
-        { t: 4.40, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
+        { t: 0.40, bodyY: -0.10, headY: 0.08, headX: 0.04, L: [0.10, 0.22, -0.22, 0], R: [0.10, -0.22, -0.22, 0], dL: true, dR: true },
+        { t: 1.18, bodyY: -0.15, headY: 0.15, headX: 0.00, L: [-0.14, -0.04, -0.64, Math.PI * 2.0], R: [-0.26, 0.05, -0.80, Math.PI * 4.0], dL: true, dR: true },
+        { t: 1.72, bodyY: 0.15, headY: -0.15, headX: 0.00, L: [-0.26, -0.05, -0.80, Math.PI * 2.0], R: [-0.14, 0.04, -0.64, Math.PI * 4.0], dL: true, dR: true },
+        { t: 2.06, bodyY: -0.14, headY: 0.14, headX: 0.00, L: [-0.14, -0.04, -0.64, Math.PI * 2.0], R: [-0.24, 0.05, -0.78, Math.PI * 4.0], dL: true, dR: true },
+        { t: 2.48, bodyY: 0.12, headY: -0.12, headX: 0.00, L: [-0.24, -0.05, -0.78, Math.PI * 2.0], R: [-0.14, 0.04, -0.64, Math.PI * 4.0], dL: true, dR: true },
+        { t: 3.65, bodyY: 0.00, headY: 0.00, headX: 0.03, L: [0.10, 0.22, -0.22, 0], R: [0.10, -0.22, -0.22, Math.PI * 2.0], dL: false, dR: false },
+        { t: 4.50, bodyY: 0.00, headY: 0.00, headX: 0.00, L: ZERO_ARM, R: ZERO_ARM, dL: false, dR: false },
       ],
     },
   ];
@@ -527,7 +528,7 @@ export function createAutomaton(THREE_NS, materials) {
   ];
 
   const loader = new GLTFLoader();
-  loader.load('./assets/ryujin.glb?v=29', (gltf) => {
+  loader.load('./assets/ryujin.glb?v=30', (gltf) => {
     const glbRoot = gltf.scene;
 
     // Extract HologramHead node cleanly out of glbRoot
@@ -631,6 +632,7 @@ export function createAutomaton(THREE_NS, materials) {
         `TricepShell_${s}`,
         `BicepPiston_${s}`,
         `UpperCoatSleeve_${s}`,
+        `ElbowSleeveBall_${s}`,
       ];
       for (const n of upperNames) {
         const obj = glbRoot.getObjectByName(n);
@@ -683,12 +685,17 @@ export function createAutomaton(THREE_NS, materials) {
         if (obj) wristPivot.attach(obj);
       }
 
+      const spinFrame = new THREE.Group();
+      spinFrame.name = `BlasterSpinFrame_${s}`;
+      spinFrame.position.set(sideNum * -0.008, -0.056, 0.006);
+      spinFrame.rotation.set(0, sideNum * 0.24, sideNum * -0.06);
+      const handObj = glbRoot.getObjectByName(`Hand_${s}`);
+      if (handObj) handObj.add(spinFrame);
+      else wristPivot.add(spinFrame);
+
       const spinPivot = new THREE.Group();
       spinPivot.name = `BlasterSpinPivot_${s}`;
-      spinPivot.position.set(sideNum * -0.008, -0.056, 0.016);
-      const handObj = glbRoot.getObjectByName(`Hand_${s}`);
-      if (handObj) handObj.add(spinPivot);
-      else wristPivot.add(spinPivot);
+      spinFrame.add(spinPivot);
 
       // Finger & thumb curl pivots inside Hand_{s} for blaster grip
       const fingerPivots = [];
@@ -881,7 +888,7 @@ export function createAutomaton(THREE_NS, materials) {
         if (!rig) continue;
         const p = drawPose ? drawPose[s] : ZERO_ARM;
         const recoil = s === 'L' ? drawState.recoilL : drawState.recoilR;
-        const armDamp = drawPose ? Math.min(1, dt * 11) : Math.min(1, dt * 8);
+        const armDamp = drawPose ? Math.min(1, dt * 16) : Math.min(1, dt * 10);
         const targetShX = p[0] - recoil * 0.08;
         const targetShZ = p[1];
         const targetElbX = p[2] - recoil * 0.18;
@@ -894,10 +901,10 @@ export function createAutomaton(THREE_NS, materials) {
         const targetGrip = rig.drawn ? 1.0 : 0.0;
         rig.grip += (targetGrip - rig.grip) * Math.min(1, dt * 16);
         for (let fi = 0; fi < rig.fingerPivots.length; fi++) {
-          rig.fingerPivots[fi].rotation.z = -rig.side * rig.grip * (0.82 + fi * 0.06);
+          rig.fingerPivots[fi].rotation.z = -rig.side * rig.grip * (1.10 + fi * 0.06);
         }
         if (rig.thumbPivot) {
-          rig.thumbPivot.rotation.z = rig.side * rig.grip * 0.42;
+          rig.thumbPivot.rotation.z = rig.side * rig.grip * 0.56;
         }
       }
 
