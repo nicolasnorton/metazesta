@@ -1404,8 +1404,8 @@ def build_ryujin():
         a = u * math.pi * 2.0
         hip_dip = 0.022 * (math.cos(a) ** 2)
         zz = -0.588 - hip_dip + (v - 0.5) * 0.026
-        rx = 0.160 + 0.008 * (math.cos(a) ** 2)
-        ry = 0.100
+        rx = 0.144 + 0.006 * (math.cos(a) ** 2)
+        ry = 0.092
         return (math.cos(a) * rx, math.sin(a) * ry, zz)
     create_lofted_grid(bm_dbelt, 4, 36, drop_belt_fn, closed_u=True)
     dbelt = make_obj("DropGunBelt", bm_dbelt, mat_dark, parent=body_group)
@@ -1635,7 +1635,7 @@ def build_ryujin():
         def suspender_fn(u, v, sd=side):
             zz = -0.622 - v * 0.108
             yy = -0.014 + (u - 0.5) * 0.030
-            xx = sd * (0.168 + v * 0.044 + 0.004 * math.sin(v * math.pi))
+            xx = sd * (0.150 + v * 0.040 + 0.004 * math.sin(v * math.pi))
             return (xx, yy, zz)
         create_lofted_grid(bm_susp, 8, 4, suspender_fn, closed_u=False)
         susp_obj = make_obj(f"HolsterSuspender_{sname}", bm_susp, mat_dark, parent=body_group)
@@ -1646,20 +1646,20 @@ def build_ryujin():
         def thigh_strap_fn(u, v, cx=thigh_cx, cy=thigh_cy):
             a = u * math.pi * 2.0
             zz = -0.778 + v * 0.032
-            return (cx + math.cos(a) * 0.108, cy + math.sin(a) * 0.120, zz)
+            return (cx + math.cos(a) * 0.096, cy + math.sin(a) * 0.108, zz)
         create_lofted_grid(bm_tstrap, 6, 32, thigh_strap_fn, closed_u=True)
         tband = make_obj(f"ThighBand_{sname}", bm_tstrap, mat_dark, parent=body_group)
         add_solidify_bevel_subsurf(tband, thickness=0.005, bevel=0.0014, subsurf=0)
 
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 0.145, thigh_cy - 0.118, -0.762))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 0.132, thigh_cy - 0.106, -0.762))
         tclasp = bpy.context.active_object
         tclasp.name = f"ThighClasp_{sname}"
-        tclasp.scale = (0.028, 0.008, 0.026)
+        tclasp.scale = (0.026, 0.008, 0.024)
         tclasp.data.materials.append(mat_titanium)
         tclasp.parent = body_group
 
         # Shared HolsterRig empty so scabbard sleeve and DL-44 blaster align with zero clipping
-        holster_rig = make_empty(f"HolsterRig_{sname}", (side * 0.222, -0.014, -0.734), parent=body_group)
+        holster_rig = make_empty(f"HolsterRig_{sname}", (side * 0.198, -0.014, -0.734), parent=body_group)
         holster_rig.rotation_euler = Euler((math.radians(-12), side * math.radians(6), 0))
 
         # Sculpted open-top & open-bottom tapered scabbard holster wrapping receiver/barrel cleanly
@@ -1694,14 +1694,14 @@ def build_ryujin():
     def pelvis_fn(u, v):
         a = u * math.pi * 2.0
         zz = -0.555 - v * 0.105
-        rx = 0.142 * (1.0 - 0.16 * v)
-        ry = 0.094 * (1.0 - 0.12 * v)
+        rx = 0.126 * (1.0 - 0.16 * v)
+        ry = 0.086 * (1.0 - 0.12 * v)
         return (math.cos(a) * rx, math.sin(a) * ry, zz)
     create_lofted_grid(bm_pel, 6, 24, pelvis_fn, closed_u=True)
     make_obj("PelvisChassis", bm_pel, mat_dark, parent=body_group)
 
     for side, sname in [(-1, "L"), (1, "R")]:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.056, location=(side * 0.096, 0.0, -0.608))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.050, location=(side * 0.088, 0.0, -0.608))
         hip_ball = bpy.context.active_object
         hip_ball.name = f"HipBall_{sname}"
         hip_ball.data.materials.append(mat_dark)
@@ -1716,7 +1716,7 @@ def build_ryujin():
         def tasset_fn(u, v, t_idx=ti, ws=w_scale):
             ang = math.radians(-26 + u * 52)
             zz = -0.585 - t_idx * 0.042 - v * 0.038
-            rr = 0.118 - t_idx * 0.005 - v * 0.006
+            rr = 0.108 - t_idx * 0.005 - v * 0.006
             chevron = -0.014 * (1.0 - abs(u - 0.5) * 2.0) * v
             return (math.sin(ang) * rr * ws, -math.cos(ang) * rr * 0.86, zz + chevron)
         create_lofted_grid(bm_t, 5, 10, tasset_fn)
@@ -1728,27 +1728,28 @@ def build_ryujin():
             def ttrim_fn(u, v, t_idx=ti, ws=w_scale):
                 ang = math.radians(-16 + u * 32)
                 zz = -0.585 - t_idx * 0.042 - (0.035 + v * 0.005)
-                rr = 0.116 - t_idx * 0.005 - 0.005
+                rr = 0.106 - t_idx * 0.005 - 0.005
                 chevron = -0.014 * (1.0 - abs(u - 0.5) * 2.0)
                 return (math.sin(ang) * rr * ws, -math.cos(ang) * rr * 0.86 - 0.001, zz + chevron)
             create_lofted_grid(bm_tt, 3, 10, ttrim_fn)
             tt_obj = make_obj(f"TassetTrim_{ti}", bm_tt, mat_titanium, parent=body_group)
             add_solidify_bevel_subsurf(tt_obj, thickness=0.003, bevel=0.0008, subsurf=0)
 
-    # Curved Sculpted Outer-Lateral Hip Plates enclosing HipBall without horizontal bars across front thighs
+    # Lean Curved Outer-Lateral Hip Plates meeting bottom of abdominal/oblique line & curving into upper thigh
     hip_plate_specs = [
-        (-0.555, -0.645, 58.0, 80.0, 0.152, 0.194, 0.104, 0.118),
-        (-0.635, -0.725, 64.0, 72.0, 0.194, 0.200, 0.116, 0.120),
+        (-0.535, -0.635, 42.0, 96.0, 0.128, 0.162, 0.088, 0.102),
+        (-0.625, -0.715, 48.0, 88.0, 0.162, 0.166, 0.100, 0.104),
     ]
     for side, sname in [(-1, "L"), (1, "R")]:
         for hi, (hz0, hz1, a0, a_span, rx0, rx1, ry0, ry1) in enumerate(hip_plate_specs):
             bm_hip = bmesh.new()
-            def hip_fn(u, v, z0=hz0, z1=hz1, ang0=a0, aspan=a_span, r0x=rx0, r1x=rx1, r0y=ry0, r1y=ry1, sd=side):
+            def hip_fn(u, v, z0=hz0, z1=hz1, ang0=a0, aspan=a_span, r0x=rx0, r1x=rx1, r0y=ry0, r1y=ry1, sd=side, h_idx=hi):
                 ang = math.radians(sd * (ang0 + u * aspan))
                 zz = z0 + (z1 - z0) * v - 0.022 * (1.0 - u)
-                curve = math.pow(v, 0.78)
-                rx_v = r0x + (r1x - r0x) * curve
-                ry_v = r0y + (r1y - r0y) * curve
+                curve = math.pow(v, 0.72)
+                top_in = 0.90 + 0.10 * math.sin(min(1.0, v / 0.25) * math.pi * 0.5) if h_idx == 0 else 1.0
+                rx_v = (r0x + (r1x - r0x) * curve) * top_in
+                ry_v = (r0y + (r1y - r0y) * curve) * top_in
                 return (math.sin(ang) * rx_v, -math.cos(ang) * ry_v, zz)
             create_lofted_grid(bm_hip, 8, 14, hip_fn)
             hip_obj = make_obj(f"HipLame_{sname}_{hi}", bm_hip, mat_lacquer, parent=body_group)
@@ -2146,17 +2147,17 @@ def build_ryujin():
 
     # 5. Athletic Legs, Split-Patella Knees, Achilles Pistons & Intricate Articulated Feet (Z = -1.62)
     leg_stances = [
-        (-1, "L", -0.098, -0.126, -0.036, -0.138, -0.056, -7.0),   # Left leg stepped forward, subtle symmetrical outward stance
-        (1, "R", 0.098, 0.122, 0.014, 0.132, 0.024, 7.0),           # Right leg planted back, subtle symmetrical outward stance
+        (-1, "L", -0.088, -0.120, -0.036, -0.132, -0.056, -7.0),   # Left leg stepped forward, leaner hip stance
+        (1, "R", 0.088, 0.116, 0.014, 0.126, 0.024, 7.0),           # Right leg planted back, leaner hip stance
     ]
     for side, sname, hx, kx, ky, fx, fy, fyaw in leg_stances:
         bm_fcore = bmesh.new()
         def femur_fn(u, v):
             a = u * math.pi * 2.0
-            rr = 0.075 * (1.0 - v) + 0.050 * v
+            rr = 0.068 * (1.0 - v) + 0.048 * v
             cx = hx * (1.0 - v) + kx * v
             cy = 0.0 * (1.0 - v) + ky * v
-            cz = -0.59 * (1.0 - v) + -1.06 * v
+            cz = -0.58 * (1.0 - v) + -1.06 * v
             return (cx + math.cos(a) * rr * 0.94, cy + math.sin(a) * rr * 1.04, cz)
         create_lofted_grid(bm_fcore, 10, 18, femur_fn, closed_u=True)
         make_obj(f"FemurCore_{sname}", bm_fcore, mat_dark, parent=body_group)
@@ -2165,26 +2166,30 @@ def build_ryujin():
             bm_tp = bmesh.new()
             def thigh_plate_fn(u, v, ang0=a0, ang1=a1):
                 ang = math.radians(side * (ang0 + u * (ang1 - ang0)))
-                muscular_bulge = 0.022 * math.sin(v * math.pi * 0.85)
-                top_tuck = 0.84 + 0.16 * min(1.0, v / 0.14)
-                rr = (0.094 * (1.0 - v) + 0.060 * v + muscular_bulge) * top_tuck
+                muscular_bulge = 0.018 * math.sin(v * math.pi * 0.85)
+                top_tuck = 0.72 + 0.28 * math.sin(min(1.0, v / 0.18) * math.pi * 0.5)
+                rr = (0.082 * (1.0 - v) + 0.056 * v + muscular_bulge) * top_tuck
                 cx = hx * (1.0 - v) + kx * v
                 cy = 0.0 * (1.0 - v) + ky * v
-                cz = -0.555 * (1.0 - v) + -1.035 * v
+                top_weight = 1.0 - min(1.0, v / 0.25)
+                hip_crest = (0.024 * abs(math.sin(ang)) - 0.018 * max(0.0, -math.sin(ang) * side)) * top_weight
+                cz = -0.555 * (1.0 - v) + -1.035 * v + hip_crest
                 return (cx + math.sin(ang) * rr * 0.96, cy - math.cos(ang) * rr * 1.10, cz)
             create_lofted_grid(bm_tp, 14, 14, thigh_plate_fn)
             tp_obj = make_obj(f"Thigh_{p_name}_{sname}", bm_tp, mat_lacquer, parent=body_group)
-            add_solidify_bevel_subsurf(tp_obj, thickness=0.009, bevel=0.0028, subsurf=1)
+            add_solidify_bevel_subsurf(tp_obj, thickness=0.0085, bevel=0.0028, subsurf=1)
 
         bm_ts = bmesh.new()
         def thigh_seam_fn(u, v):
             ang = math.radians(side * (62 + u * 8))
-            muscular_bulge = 0.022 * math.sin(v * math.pi * 0.85)
-            top_tuck = 0.84 + 0.16 * min(1.0, v / 0.14)
-            rr = (0.096 * (1.0 - v) + 0.062 * v + muscular_bulge) * top_tuck
+            muscular_bulge = 0.018 * math.sin(v * math.pi * 0.85)
+            top_tuck = 0.72 + 0.28 * math.sin(min(1.0, v / 0.18) * math.pi * 0.5)
+            rr = (0.084 * (1.0 - v) + 0.058 * v + muscular_bulge) * top_tuck
             cx = hx * (1.0 - v) + kx * v
             cy = 0.0 * (1.0 - v) + ky * v
-            cz = -0.565 * (1.0 - v) + -1.015 * v
+            top_weight = 1.0 - min(1.0, v / 0.25)
+            hip_crest = 0.024 * abs(math.sin(ang)) * top_weight
+            cz = -0.565 * (1.0 - v) + -1.015 * v + hip_crest
             return (cx + math.sin(ang) * rr * 0.96, cy - math.cos(ang) * rr * 1.10, cz)
         create_lofted_grid(bm_ts, 12, 4, thigh_seam_fn)
         ts_obj = make_obj(f"ThighSeam_{sname}", bm_ts, mat_titanium, parent=body_group)
@@ -2193,7 +2198,7 @@ def build_ryujin():
         for ri in range(5):
             tv = 0.14 + ri * 0.18
             ang_r = math.radians(side * 68)
-            rr_r = 0.095 * (1.0 - tv) + 0.061 * tv
+            rr_r = 0.083 * (1.0 - tv) + 0.057 * tv
             bpy.ops.mesh.primitive_cylinder_add(
                 vertices=8, radius=0.0040, depth=0.009,
                 location=(hx * (1 - tv) + kx * tv + math.sin(ang_r) * rr_r, ky * tv - math.cos(ang_r) * rr_r * 1.10, -0.555 * (1 - tv) - 1.035 * tv),
